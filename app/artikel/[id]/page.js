@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
 
 export default function DetailArtikel({ params }) {
+  const { id } = use(params);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [tahun, setTahun] = useState(2026);
 
-  // Nanti data ini akan diambil dari Supabase berdasarkan params.id
+  useEffect(() => {
+    setTahun(new Date().getFullYear());
+  }, []);
+
+  // Nanti data ini akan diambil dari Supabase berdasarkan id
   // Untuk sekarang kita hardcode dulu tampilannya
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col overflow-x-hidden">
@@ -149,7 +155,7 @@ export default function DetailArtikel({ params }) {
             </div>
           </div>
           <div className="border-t border-blue-900 pt-5 md:pt-6 text-center text-slate-500 text-[10px] md:text-xs">
-            <p>© {new Date().getFullYear()} Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
+            <p>© {tahun} Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
           </div>
         </div>
       </footer>
