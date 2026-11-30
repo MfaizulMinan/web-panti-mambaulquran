@@ -264,7 +264,7 @@ export default function Galeri() {
             </div>
           </div>
           <div className="border-t border-blue-900 pt-5 md:pt-6 text-center text-slate-500 text-[10px] md:text-xs">
-            <p>© {new Date().getFullYear()} Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
+            <p>© 2026 Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
           </div>
         </div>
       </footer>

@@ -1,19 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { Suspense, use, useState } from "react";
+
+function ArtikelContent({ params }) {
+  const { id } = use(params);
+
+  return (
+    <article className="bg-white rounded-2xl md:rounded-3xl overflow-hidden shadow-sm border border-slate-200">
+      {/* Gambar Utama */}
+      <div
+        className="w-full h-48 sm:h-72 md:h-[420px] bg-slate-300 bg-cover bg-center"
+        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1200')" }}
+      ></div>
+
+      <div className="p-5 sm:p-8 md:p-12">
+        {/* Meta Data */}
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 mb-2.5 md:mb-4">
+          <span className="text-[11px] sm:text-xs md:text-sm font-bold text-purple-600 uppercase tracking-wider">Kegiatan</span>
+          <span className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-400">12 November 2024</span>
+        </div>
+
+        {/* Judul */}
+        <h1 className="text-lg sm:text-2xl md:text-4xl font-extrabold text-blue-950 mb-4 md:mb-6 leading-snug md:leading-tight">
+          Keceriaan Outbound Anak-Anak Panti di Akhir Pekan
+        </h1>
+
+        {/* Isi Teks */}
+        <div className="text-slate-600 text-xs sm:text-sm md:text-base leading-relaxed space-y-3.5 md:space-y-4">
+          <p>
+            Akhir pekan kemarin menjadi momen yang sangat ditunggu-tunggu oleh anak-anak Panti Asuhan Mamba'ul Qur'an. Berkat dukungan dari para donatur, kami berhasil mengadakan kegiatan outbound sederhana di area panti.
+          </p>
+          <p>
+            Kegiatan ini tidak hanya bertujuan untuk bersenang-senang, tetapi juga untuk melatih kerja sama tim, keberanian, dan kemandirian anak-anak. Berbagai permainan seru seperti estafet air dan tarik tambang berhasil membuat suasana penuh tawa dan keceriaan.
+          </p>
+          <p>
+            Kami mengucapkan terima kasih yang sebesar-besarnya kepada semua pihak yang telah membantu terlaksananya acara ini. Semoga kebahagiaan hari ini menjadi energi baru bagi anak-anak untuk terus semangat belajar.
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default function DetailArtikel({ params }) {
-  const { id } = use(params);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [tahun, setTahun] = useState(2026);
 
-  useEffect(() => {
-    setTahun(new Date().getFullYear());
-  }, []);
-
-  // Nanti data ini akan diambil dari Supabase berdasarkan id
-  // Untuk sekarang kita hardcode dulu tampilannya
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col overflow-x-hidden">
       
@@ -75,39 +107,18 @@ export default function DetailArtikel({ params }) {
           &larr; Kembali ke Daftar Artikel
         </Link>
 
-        <article className="bg-white rounded-2xl md:rounded-3xl overflow-hidden shadow-sm border border-slate-200">
-          {/* Gambar Utama */}
-          <div
-            className="w-full h-48 sm:h-72 md:h-[420px] bg-slate-300 bg-cover bg-center"
-            style={{ backgroundImage: "url('https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1200')" }}
-          ></div>
-
-          <div className="p-5 sm:p-8 md:p-12">
-            {/* Meta Data */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 mb-2.5 md:mb-4">
-              <span className="text-[11px] sm:text-xs md:text-sm font-bold text-purple-600 uppercase tracking-wider">Kegiatan</span>
-              <span className="text-[11px] sm:text-xs md:text-sm font-semibold text-slate-400">12 November 2024</span>
+        <Suspense
+          fallback={
+            <div className="bg-white rounded-2xl md:rounded-3xl p-8 md:p-12 border border-slate-200 animate-pulse space-y-4">
+              <div className="h-48 sm:h-72 bg-slate-200 rounded-xl"></div>
+              <div className="h-6 bg-slate-200 rounded w-3/4"></div>
+              <div className="h-4 bg-slate-200 rounded w-full"></div>
+              <div className="h-4 bg-slate-200 rounded w-5/6"></div>
             </div>
-
-            {/* Judul */}
-            <h1 className="text-lg sm:text-2xl md:text-4xl font-extrabold text-blue-950 mb-4 md:mb-6 leading-snug md:leading-tight">
-              Keceriaan Outbound Anak-Anak Panti di Akhir Pekan
-            </h1>
-
-            {/* Isi Teks */}
-            <div className="text-slate-600 text-xs sm:text-sm md:text-base leading-relaxed space-y-3.5 md:space-y-4">
-              <p>
-                Akhir pekan kemarin menjadi momen yang sangat ditunggu-tunggu oleh anak-anak Panti Asuhan Mamba'ul Qur'an. Berkat dukungan dari para donatur, kami berhasil mengadakan kegiatan outbound sederhana di area panti.
-              </p>
-              <p>
-                Kegiatan ini tidak hanya bertujuan untuk bersenang-senang, tetapi juga untuk melatih kerja sama tim, keberanian, dan kemandirian anak-anak. Berbagai permainan seru seperti estafet air dan tarik tambang berhasil membuat suasana penuh tawa dan keceriaan.
-              </p>
-              <p>
-                Kami mengucapkan terima kasih yang sebesar-besarnya kepada semua pihak yang telah membantu terlaksananya acara ini. Semoga kebahagiaan hari ini menjadi energi baru bagi anak-anak untuk terus semangat belajar.
-              </p>
-            </div>
-          </div>
-        </article>
+          }
+        >
+          <ArtikelContent params={params} />
+        </Suspense>
       </main>
 
       {/* FOOTER LENGKAP */}
@@ -155,7 +166,7 @@ export default function DetailArtikel({ params }) {
             </div>
           </div>
           <div className="border-t border-blue-900 pt-5 md:pt-6 text-center text-slate-500 text-[10px] md:text-xs">
-            <p>© {tahun} Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
+            <p>© 2026 Panti Asuhan Mamba'ul Qur'an Sidoarjo. All rights reserved.</p>
           </div>
         </div>
       </footer>
