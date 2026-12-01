@@ -27,7 +27,7 @@ export default function AdminGaleriPage() {
   // State Form Buat Album Baru
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [albumTitle, setAlbumTitle] = useState("");
-  const [eventDate, setEventDate] = useState(getTodayDateString());
+  const [eventDate, setEventDate] = useState("");
   const [initialFiles, setInitialFiles] = useState([]);
 
   // State Upload Tambahan ke Album yang Sudah Ada
