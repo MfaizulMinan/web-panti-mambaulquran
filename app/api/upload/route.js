@@ -1,0 +1,91 @@
+import { NextResponse } from 'next/server';
+import cloudinary from '@/lib/cloudinary';
+import { createServerSupabase } from '@/lib/supabaseServer';
+
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+
+// POST: Upload gambar (Khusus Admin)
+export async function POST(request) {
+  try {
+    // 1. Cek sesi login admin
+    const supabase = await createServerSupabase();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized: Silakan login terlebih dahulu.' }, { status: 401 });
+    }
+
+    const formData = await request.formData();
+    const file = formData.get('file');
+    const folder = formData.get('folder') || 'panti-mambaul-quran';
+
+    if (!file || typeof file === 'string') {
+      return NextResponse.json({ error: 'File gambar tidak ditemukan.' }, { status: 400 });
+    }
+
+    // 2. Validasi tipe file & ukuran (NFR-07)
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return NextResponse.json(
+        { error: 'Format file tidak didukung. Hanya menerima JPG, PNG, atau WEBP.' },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: 'Ukuran gambar terlalu besar (maksimal 5MB).' },
+        { status: 400 }
+      );
+    }
+
+    // 3. Konversi file ke Buffer dan upload ke Cloudinary
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: folder,
+          resource_type: 'image',
+        },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      );
+      uploadStream.end(buffer);
+    });
+
+    return NextResponse.json({
+      url: uploadResult.secure_url,
+      public_id: uploadResult.public_id,
+    });
+  } catch (error) {
+    console.error('Upload error:', error);
+    return NextResponse.json({ error: 'Gagal mengunggah gambar ke server.' }, { status: 500 });
+  }
+}
+
+// DELETE: Hapus gambar dari Cloudinary saat artikel/foto dihapus (Khusus Admin)
+export async function DELETE(request) {
+  try {
+    const supabase = await createServerSupabase();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { public_id } = await request.json();
+    if (!public_id) {
+      return NextResponse.json({ error: 'public_id wajib diisi.' }, { status: 400 });
+    }
+
+    await cloudinary.uploader.destroy(public_id);
+    return NextResponse.json({ message: 'Gambar berhasil dihapus dari penyimpanan.' });
+  } catch (error) {
+    console.error('Delete image error:', error);
+    return NextResponse.json({ error: 'Gagal menghapus gambar.' }, { status: 500 });
+  }
+}
