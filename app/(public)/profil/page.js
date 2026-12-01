@@ -97,11 +97,26 @@ export default function Profil() {
               <p className="text-slate-600 mb-3 md:mb-4 leading-relaxed text-xs sm:text-sm md:text-base">
                 Yayasan Mamba'ul Qur'an Sidoarjo adalah lembaga sosial yang berbadan hukum resmi. Kami berkomitmen penuh terhadap transparansi dan akuntabilitas pengelolaan donasi sesuai dengan peraturan yang berlaku.
               </p>
-              <ul className="space-y-1.5 md:space-y-2 text-[11px] sm:text-xs md:text-sm text-slate-700">
-                <li className="flex flex-wrap gap-1.5"><strong className="text-blue-950">Nama Yayasan:</strong> <span>Yayasan Mamba'ul Quran</span></li>
-                <li className="flex flex-wrap gap-1.5"><strong className="text-blue-950">Akta Notaris:</strong> <span>No. 50 Tanggal 30 Mei 2015 (Notaris Ny. Evie Maria Madjid, S.H.)</span></li>
-                <li className="flex flex-wrap gap-1.5"><strong className="text-blue-950">SK Kemenkumham:</strong> <span className="break-all">AHU-0008043.AH.01.12.Tahun 2015</span></li>
-                <li className="flex flex-wrap gap-1.5"><strong className="text-blue-950">Rekening Resmi:</strong> <span className="break-all">Bank BRI 0086-0100-3257-309 a.n. YAYASAN MAMBA UL QURAN</span></li>
+              <ul className="space-y-3 text-sm text-slate-700">
+                <li className="flex flex-col sm:flex-row sm:gap-2">
+                  <strong className="text-blue-950 sm:w-40 shrink-0">Nama Yayasan:</strong>
+                  <span>Yayasan Mamba'ul Quran</span>
+                </li>
+                <li className="flex flex-col sm:flex-row sm:gap-2">
+                  <strong className="text-blue-950 sm:w-40 shrink-0">Akta Notaris:</strong>
+                  <span>No. 50 Tanggal 30 Mei 2015 (Notaris Ny. Evie Maria Madjid, S.H.)</span>
+                </li>
+                <li className="flex flex-col sm:flex-row sm:gap-2">
+                  <strong className="text-blue-950 sm:w-40 shrink-0">SK Kemenkumham:</strong>
+                  <span>AHU-0008043.AH.01.12.Tahun 2015</span>
+                </li>
+                <li className="flex flex-col sm:flex-row sm:gap-2">
+                  <strong className="text-blue-950 sm:w-40 shrink-0">Rekening Resmi:</strong>
+                  <span>
+                    Bank BRI 0086-0100-3257-309 a.n.{" "}
+                    <span className="whitespace-nowrap">YAYASAN MAMBA UL QURAN</span>
+                  </span>
+                </li>
               </ul>
             </div>
           </div>
