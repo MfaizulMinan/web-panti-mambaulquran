@@ -2,42 +2,73 @@
 
 import { useState, useRef } from "react";
 
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 export default function Donasi() {
   const [donorName, setDonorName] = useState("");
   const [amount, setAmount] = useState("");
   const [proofFile, setProofFile] = useState(null);
   const [fileName, setFileName] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const validateAndSetFile = (file, inputEl) => {
     if (!file) return;
 
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) {
+    if (!ALLOWED_TYPES.includes(file.type)) {
       setFeedback({
         type: "error",
         message: "Format gambar tidak didukung. Gunakan file JPG, PNG, atau WEBP.",
       });
-      e.target.value = "";
+      if (inputEl) inputEl.value = "";
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_FILE_SIZE) {
       setFeedback({
         type: "error",
         message: "Ukuran file bukti transfer maksimal 5MB.",
       });
-      e.target.value = "";
+      if (inputEl) inputEl.value = "";
       return;
     }
 
     setFeedback({ type: "", message: "" });
     setProofFile(file);
     setFileName(file.name);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    validateAndSetFile(file, e.target);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isSubmitting) return;
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isSubmitting) return;
+
+    const file = e.dataTransfer?.files?.[0];
+    validateAndSetFile(file, fileInputRef.current);
   };
 
   const handleSubmit = async (e) => {
@@ -98,6 +129,7 @@ export default function Donasi() {
       setAmount("");
       setProofFile(null);
       setFileName("");
+      setIsDragging(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -237,7 +269,16 @@ export default function Donasi() {
                   <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
                     Upload Bukti Transfer
                   </label>
-                  <label className="block border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-slate-50 rounded-xl p-4 sm:p-5 md:p-6 text-center transition cursor-pointer select-none touch-manipulation">
+                  <label
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={`block border-2 border-dashed rounded-xl p-4 sm:p-5 md:p-6 text-center transition cursor-pointer select-none touch-manipulation ${
+                      isDragging
+                        ? "border-blue-600 bg-blue-50/70"
+                        : "border-slate-300 hover:border-blue-400 hover:bg-slate-50"
+                    }`}
+                  >
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -261,7 +302,15 @@ export default function Donasi() {
                       />
                     </svg>
                     <p className="text-xs sm:text-sm text-slate-600 font-medium break-all">
-                      {fileName ? fileName : "Klik untuk memilih gambar (JPG/PNG)"}
+                      {fileName ? (
+                        fileName
+                      ) : (
+                        <>
+                          Klik untuk memilih gambar
+                          <span className="hidden md:inline"> atau seret (drag &amp; drop) ke sini</span>{" "}
+                          (JPG/PNG)
+                        </>
+                      )}
                     </p>
                   </label>
                   <p className="text-[10px] sm:text-xs text-slate-500 mt-1.5 md:mt-2">

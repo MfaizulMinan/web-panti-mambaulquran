@@ -3,38 +3,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabaseClient";
 
-// --- DUMMY START (HAPUS BLOK INI SETELAH SELESAI CEK TAMPILAN) ---
-const DUMMY_DONATIONS = [
-  {
-    id: "dummy-1",
-    donor_name: "Ahmad Fauzi",
-    amount: 250000,
-    proof_url: "/bri.webp",
-    proof_public_id: null,
-    created_at: "2026-12-03T13:15:00.000Z",
-    isDummy: true,
-  },
-  {
-    id: "dummy-2",
-    donor_name: "Hamba Allah",
-    amount: 100000,
-    proof_url: "/banner.jpg",
-    proof_public_id: null,
-    created_at: "2026-12-02T19:40:00.000Z",
-    isDummy: true,
-  },
-  {
-    id: "dummy-3",
-    donor_name: "Siti Aminah",
-    amount: 500000,
-    proof_url: "/bri.webp",
-    proof_public_id: null,
-    created_at: "2026-12-01T09:10:00.000Z",
-    isDummy: true,
-  },
-];
-// --- DUMMY END ---
-
 export default function AdminDonasiPage() {
   const supabase = createClient();
 
