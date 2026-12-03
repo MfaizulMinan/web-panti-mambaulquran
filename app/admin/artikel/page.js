@@ -39,7 +39,7 @@ export default function AdminArtikelPage() {
   const [title, setTitle] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Kegiatan");
   const [customCategory, setCustomCategory] = useState("");
-  const [eventDate, setEventDate] = useState(getTodayDateString());
+  const [eventDate, setEventDate] = useState("");
   const [content, setContent] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
