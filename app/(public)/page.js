@@ -70,12 +70,17 @@ export default function Home() {
   // Ref koordinat sentuhan (touch swipe) pada perangkat mobile
   const dalilTouchStartX = useRef(0);
   const storyTouchStartX = useRef(0);
+  const lightboxTouchStartX = useRef(null);
 
   // State data artikel dan galeri dari Supabase
   const [latestArticles, setLatestArticles] = useState([]);
   const [loadingArticles, setLoadingArticles] = useState(true);
   const [galleryImages, setGalleryImages] = useState([]);
   const [loadingGallery, setLoadingGallery] = useState(true);
+
+  // State preview langsung di beranda (modal artikel & lightbox foto)
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   // Rotasi otomatis slide Cerita Mereka
   useEffect(() => {
@@ -92,7 +97,7 @@ export default function Home() {
         const [articlesRes, photosRes] = await Promise.all([
           supabase
             .from("articles")
-            .select("id, title, category, image_url, event_date, created_at")
+            .select("id, title, category, content, image_url, event_date, created_at")
             .order("event_date", { ascending: false })
             .order("created_at", { ascending: false })
             .limit(3),
@@ -120,6 +125,42 @@ export default function Home() {
 
     fetchHomeData();
   }, []);
+
+  // Kunci scroll body saat modal artikel atau lightbox terbuka + navigasi keyboard
+  useEffect(() => {
+    const isOpen = Boolean(selectedArticle) || lightboxIndex !== null;
+    if (!isOpen) {
+      document.body.style.overflow = "";
+      return;
+    }
+
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setSelectedArticle(null);
+        setLightboxIndex(null);
+      }
+      if (lightboxIndex !== null && galleryImages.length > 0) {
+        if (e.key === "ArrowLeft") {
+          setLightboxIndex((prev) =>
+            prev === 0 ? galleryImages.length - 1 : prev - 1
+          );
+        }
+        if (e.key === "ArrowRight") {
+          setLightboxIndex((prev) =>
+            prev === galleryImages.length - 1 ? 0 : prev + 1
+          );
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedArticle, lightboxIndex, galleryImages.length]);
 
   // Navigasi slide Dalil
   const prevDalil = () =>
@@ -153,6 +194,35 @@ export default function Home() {
     else if (deltaX < -40) prevStory();
   };
 
+  // Navigasi lightbox foto di beranda
+  const handlePrevPhoto = (e) => {
+    if (e) e.stopPropagation();
+    if (galleryImages.length === 0) return;
+    setLightboxIndex((prev) =>
+      prev === 0 ? galleryImages.length - 1 : prev - 1
+    );
+  };
+
+  const handleNextPhoto = (e) => {
+    if (e) e.stopPropagation();
+    if (galleryImages.length === 0) return;
+    setLightboxIndex((prev) =>
+      prev === galleryImages.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  const handleLightboxTouchStart = (e) => {
+    lightboxTouchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleLightboxTouchEnd = (e) => {
+    if (lightboxTouchStartX.current === null) return;
+    const diff = lightboxTouchStartX.current - e.changedTouches[0].clientX;
+    if (diff > 50) handleNextPhoto();
+    else if (diff < -50) handlePrevPhoto();
+    lightboxTouchStartX.current = null;
+  };
+
   const formatTanggal = (dateStr) => {
     if (!dateStr) return "";
     const normalized = dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`;
@@ -163,13 +233,18 @@ export default function Home() {
     });
   };
 
+  const activePhoto =
+    lightboxIndex !== null && galleryImages[lightboxIndex]
+      ? galleryImages[lightboxIndex]
+      : null;
+
   return (
     <>
       {/* 1. HERO HEADER */}
       <header className="relative bg-blue-950 text-white overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-blue-900 to-purple-900 opacity-95"></div>
         <div className="absolute inset-0 bg-[url('/banner.jpg')] bg-cover bg-center mix-blend-overlay opacity-40"></div>
-        
+
         <div className="relative z-10 container mx-auto px-4 md:px-6 py-12 sm:py-18 md:py-28 flex flex-col items-center text-center">
           <span className="text-yellow-400 font-bold tracking-widest uppercase text-[9px] sm:text-[11px] md:text-xs mb-2.5 md:mb-4 bg-blue-900/50 px-3 md:px-4 py-1 rounded-full border border-yellow-400/30">
             Panti Asuhan Sidoarjo • Sejak 2007
@@ -224,7 +299,7 @@ export default function Home() {
         </div>
       </section>
 
-{/* 4. DALIL AL-QUR'AN & HADITS (3 SLIDE + SWIPE) */}
+      {/* 4. DALIL AL-QUR'AN & HADITS (3 SLIDE + SWIPE) */}
       <section className="py-10 sm:py-12 md:py-16 px-4 md:px-6 bg-white border-t border-slate-200">
         <div className="container mx-auto max-w-4xl">
           <div
@@ -314,14 +389,16 @@ export default function Home() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 items-start">
               {galleryImages.map((photo, index) => (
-                <Link
+                <button
                   key={photo.id}
-                  href="/galeri"
+                  type="button"
+                  onClick={() => setLightboxIndex(index)}
+                  aria-label={`Buka foto ${index + 1}`}
                   className={`${
                     index % 2 === 1
                       ? "h-32 sm:h-48 md:h-64"
                       : "h-24 sm:h-36 md:h-48"
-                  } bg-slate-200 rounded-lg md:rounded-xl bg-cover bg-center block hover:opacity-95 transition`}
+                  } w-full bg-slate-200 rounded-lg md:rounded-xl bg-cover bg-center block hover:opacity-95 transition cursor-pointer touch-manipulation`}
                   style={{ backgroundImage: `url('${photo.image_url}')` }}
                 />
               ))}
@@ -363,10 +440,18 @@ export default function Home() {
           ) : (
             <div className="grid grid-flow-col auto-cols-[70%] sm:auto-cols-[45%] md:grid-flow-row md:grid-cols-3 gap-3.5 md:gap-7 overflow-x-auto pb-2 md:pb-0 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {latestArticles.map((article) => (
-                <Link
+                <div
                   key={article.id}
-                  href={`/artikel/${article.id}`}
-                  className="snap-start bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition group cursor-pointer block"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedArticle(article)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedArticle(article);
+                    }
+                  }}
+                  className="snap-start bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition group cursor-pointer block text-left touch-manipulation"
                 >
                   <div
                     className="h-32 sm:h-40 md:h-44 bg-slate-300 bg-cover bg-center group-hover:scale-105 transition duration-500"
@@ -383,7 +468,7 @@ export default function Home() {
                       {formatTanggal(article.event_date || article.created_at)}
                     </span>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           )}
@@ -515,6 +600,147 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* LIGHTBOX FOTO MOMEN KEBERSAMAAN DI BERANDA */}
+      {activePhoto && (
+        <div
+          className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 md:p-8 select-none"
+          onClick={() => setLightboxIndex(null)}
+          onTouchStart={handleLightboxTouchStart}
+          onTouchEnd={handleLightboxTouchEnd}
+        >
+          <div
+            className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 z-[110]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-slate-300 text-xs sm:text-sm font-medium">
+              Foto {lightboxIndex + 1} dari {galleryImages.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Tutup Foto"
+              className="p-2 sm:p-2.5 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor" className="w-5 h-5 sm:w-6 sm:h-6">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="relative flex-grow w-full max-w-6xl mx-auto flex items-center justify-center my-3 sm:my-4 min-h-0">
+            <button
+              type="button"
+              onClick={handlePrevPhoto}
+              aria-label="Foto Sebelumnya"
+              className="hidden md:flex items-center justify-center mr-5 p-3 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+
+            <div
+              className="relative flex items-center justify-center w-full h-full max-h-[70vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                key={activePhoto.id}
+                src={activePhoto.image_url}
+                alt={`Momen Kebersamaan ${lightboxIndex + 1}`}
+                className="max-h-[70vh] max-w-full w-auto object-contain rounded-xl shadow-2xl"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextPhoto}
+              aria-label="Foto Berikutnya"
+              className="hidden md:flex items-center justify-center ml-5 p-3 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+          </div>
+
+          <div
+            className="w-full max-w-3xl mx-auto flex items-center justify-center gap-6 z-[110]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={handlePrevPhoto}
+              aria-label="Foto Sebelumnya"
+              className="md:hidden p-2.5 rounded-full bg-white/10 active:bg-yellow-400 text-white active:text-blue-950 border border-white/15 transition flex-shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNextPhoto}
+              aria-label="Foto Berikutnya"
+              className="md:hidden p-2.5 rounded-full bg-white/10 active:bg-yellow-400 text-white active:text-blue-950 border border-white/15 transition flex-shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL BACA ARTIKEL LANGSUNG DI BERANDA */}
+      {selectedArticle && (
+        <div
+          className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedArticle(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {selectedArticle.image_url && (
+              <div
+                className="h-48 sm:h-64 w-full bg-cover bg-center"
+                style={{ backgroundImage: `url('${selectedArticle.image_url}')` }}
+              />
+            )}
+
+            <div className="p-5 sm:p-7 space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-bold bg-yellow-100 text-yellow-800 uppercase">
+                  {selectedArticle.category || "Kegiatan"}
+                </span>
+                <span className="text-xs text-slate-400 font-medium">
+                  {formatTanggal(selectedArticle.event_date || selectedArticle.created_at)}
+                </span>
+              </div>
+
+              <h3 className="text-lg sm:text-2xl font-extrabold text-blue-950 leading-snug">
+                {selectedArticle.title}
+              </h3>
+
+              <div className="text-xs sm:text-sm md:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                {selectedArticle.content || "Konten artikel belum tersedia."}
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedArticle(null)}
+                  className="px-4 py-2 rounded-xl bg-blue-950 hover:bg-purple-900 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
