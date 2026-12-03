@@ -18,19 +18,6 @@ export default function AdminDonasiPage() {
       .from("donations")
       .select("*")
       .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Gagal memuat data donasi:", error);
-      // --- DUMMY START ---
-      setDonations(DUMMY_DONATIONS);
-      // --- DUMMY END ---
-    } else {
-      // --- DUMMY START ---
-      const realRows = data || [];
-      setDonations(realRows.length > 0 ? realRows : DUMMY_DONATIONS);
-      // --- DUMMY END ---
-    }
-    setLoading(false);
   };
 
   useEffect(() => {

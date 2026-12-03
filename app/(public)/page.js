@@ -35,28 +35,34 @@ const DALIL_SLIDES = [
 // Data testimoni anak asuh pada bagian Cerita Mereka
 const CERITA_MEREKA = [
   {
-    text: "Sejak tinggal di Panti Asuhan Mamba'ul Qur'an, saya bisa sekolah lagi dan punya banyak teman. Pengurus di sini sangat baik seperti orang tua saya sendiri.",
-    name: "Rizky",
+    text: "Alhamdulillah selama dipanti ini saya bisa sekolah dan selama hidup dipanti  saya bisa disiplin dan tanggung jawab. Saya bercita-cita menjadi orang sukses agar bisa membantu sesama.",
+    name: "Muhamad Rizal Nurcholis",
     role: "Anak Asuh",
-    initial: "R",
+    initial: "M",
   },
   {
-    text: "Di sini saya diajari mengaji dan disekolahkan. Pengurus tidak pernah membeda-bedakan kami. Saya sangat bersyukur bisa tumbuh di lingkungan yang baik.",
-    name: "Fahmi",
+    text: "Alhamdulillah, ketika disini, kami diberikan fasilitas layak, untuk belajar, untuk sekolah, dan tempat yang nyaman untuk ditinggali. Tinggal disini juga membuat kami hidup lebih mandiri, disiplin, dan bertanggung jawab.",
+    name: "Fitra Ramadhan",
     role: "Anak Asuh",
     initial: "F",
   },
   {
-    text: "Alhamdulillah, bantuan dan pendidikan yang diberikan sangat berarti untuk masa depan saya. Saya bercita-cita menjadi guru agar bisa membantu anak-anak lain nanti.",
-    name: "Nabila",
+    text: "Alhamdulillah saya disini bisa membaca Al- Qur'an dan semoga masa depan saya. cita-cita menjadi dokter karena bisa membantu orang yang sedang sakit.semoga cita-cita saya terkabul ya Allah",
+    name: "Rizka miftakhur Rahma",
     role: "Anak Asuh",
-    initial: "N",
+    initial: "R",
   },
   {
-    text: "Saya ingin jadi orang sukses nanti supaya bisa membahagiakan pengurus panti yang sudah merawat saya dari kecil dengan penuh kesabaran.",
-    name: "Aisyah",
+    text: "Alhamdulillah sejak tinggal di panti ini saya bisa terus bersekolah dan mendapatkan banyak pelajaran berharga. Di Sini saya belajar untuk disiplin, mandiri, dan bertanggung jawab. Terima kasih kepada pengasuh dan para donatur yang selalu mendukung kami. Saya bercita-cita menjadi pengusaha agar bisa membantu sesama dan membanggakan panti ini",
+    name: "Rafi",
     role: "Anak Asuh",
-    initial: "A",
+    initial: "R",
+  },
+  {
+    text: "Alhamdulillah selama hidup dipanti ini saya bisa giat belajar dan hidup mandiri.cita-cita saya menjadi polisi",
+    name: "Gibran",
+    role: "Anak Asuh",
+    initial: "G",
   },
 ];
 

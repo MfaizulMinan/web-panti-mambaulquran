@@ -1,0 +1,21 @@
+{
+  "name": "Panti Asuhan Mamba'ul Qur'an",
+  "short_name": "Mamba'ul Qur'an",
+  "description": "Sistem informasi dan donasi Yayasan Panti Asuhan Mamba'ul Qur'an",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#172554",
+  "theme_color": "#172554",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

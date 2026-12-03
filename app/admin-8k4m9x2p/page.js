@@ -239,7 +239,7 @@ export default function AdminDashboardPage() {
               Artikel Terakhir
             </h2>
             <Link
-              href="/admin/artikel"
+              href="admin-8k4m9x2p/artikel"
               className="text-[11px] font-semibold text-purple-700 hover:underline"
             >
               Kelola &rarr;
@@ -280,7 +280,7 @@ export default function AdminDashboardPage() {
               Galeri Terbaru
             </h2>
             <Link
-              href="/admin/galeri"
+              href="admin-8k4m9x2p/galeri"
               className="text-[11px] font-semibold text-purple-700 hover:underline"
             >
               Kelola &rarr;

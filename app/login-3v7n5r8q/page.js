@@ -31,7 +31,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/admin");
+      router.push("admin-8k4m9x2p");
       router.refresh();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan. Silakan coba lagi.");

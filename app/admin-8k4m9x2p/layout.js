@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabaseClient";
 
+const ADMIN_BASE = "/admin-8k4m9x2p";
+const LOGIN_PATH = "/login-3v7n5r8q";
+
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -46,13 +49,13 @@ export default function AdminLayout({ children }) {
   const handleLogout = async () => {
     setMenuOpen(false);
     await supabase.auth.signOut();
-    router.push("/login");
+    router.push(LOGIN_PATH);
     router.refresh();
   };
 
   const navItems = [
     {
-      href: "/admin",
+      href: ADMIN_BASE,
       label: "Dashboard",
       iconOutline: (
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
@@ -66,7 +69,7 @@ export default function AdminLayout({ children }) {
       ),
     },
     {
-      href: "/admin/artikel",
+      href: `${ADMIN_BASE}/artikel`,
       label: "Kelola Artikel",
       iconOutline: (
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
@@ -81,7 +84,7 @@ export default function AdminLayout({ children }) {
       ),
     },
     {
-      href: "/admin/galeri",
+      href: `${ADMIN_BASE}/galeri`,
       label: "Kelola Galeri",
       iconOutline: (
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
@@ -95,7 +98,7 @@ export default function AdminLayout({ children }) {
       ),
     },
     {
-      href: "/admin/donasi",
+      href: `${ADMIN_BASE}/donasi`,
       label: "Data Donasi",
       iconOutline: (
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
@@ -111,7 +114,7 @@ export default function AdminLayout({ children }) {
   ];
 
   const isMenuActive = (href) =>
-    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+    href === ADMIN_BASE ? pathname === ADMIN_BASE : pathname.startsWith(href);
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 flex flex-col md:flex-row">
@@ -184,7 +187,7 @@ export default function AdminLayout({ children }) {
         }`}
       >
         <div className="h-full px-4 flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-2.5">
+          <Link href={ADMIN_BASE} className="flex items-center gap-2.5">
             <img
               src="/logo.png"
               alt="Logo YPMQ"

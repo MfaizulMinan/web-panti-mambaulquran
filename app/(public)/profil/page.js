@@ -35,7 +35,7 @@ export default function Profil() {
             </div>
             <div
               className="rounded-xl md:rounded-2xl overflow-hidden shadow-lg h-48 sm:h-64 md:h-[380px] bg-slate-300 bg-cover bg-center"
-              style={{ backgroundImage: "url('https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=800')" }}
+              style={{ backgroundImage: "url('/profil-panti.jpg')" }}
             ></div>
           </div>
         </section>
