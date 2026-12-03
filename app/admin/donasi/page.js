@@ -3,6 +3,38 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabaseClient";
 
+// --- DUMMY START (HAPUS BLOK INI SETELAH SELESAI CEK TAMPILAN) ---
+const DUMMY_DONATIONS = [
+  {
+    id: "dummy-1",
+    donor_name: "Ahmad Fauzi",
+    amount: 250000,
+    proof_url: "/bri.webp",
+    proof_public_id: null,
+    created_at: "2026-12-03T13:15:00.000Z",
+    isDummy: true,
+  },
+  {
+    id: "dummy-2",
+    donor_name: "Hamba Allah",
+    amount: 100000,
+    proof_url: "/banner.jpg",
+    proof_public_id: null,
+    created_at: "2026-12-02T19:40:00.000Z",
+    isDummy: true,
+  },
+  {
+    id: "dummy-3",
+    donor_name: "Siti Aminah",
+    amount: 500000,
+    proof_url: "/bri.webp",
+    proof_public_id: null,
+    created_at: "2026-12-01T09:10:00.000Z",
+    isDummy: true,
+  },
+];
+// --- DUMMY END ---
+
 export default function AdminDonasiPage() {
   const supabase = createClient();
 
@@ -21,8 +53,14 @@ export default function AdminDonasiPage() {
 
     if (error) {
       console.error("Gagal memuat data donasi:", error);
+      // --- DUMMY START ---
+      setDonations(DUMMY_DONATIONS);
+      // --- DUMMY END ---
     } else {
-      setDonations(data || []);
+      // --- DUMMY START ---
+      const realRows = data || [];
+      setDonations(realRows.length > 0 ? realRows : DUMMY_DONATIONS);
+      // --- DUMMY END ---
     }
     setLoading(false);
   };
@@ -38,6 +76,20 @@ export default function AdminDonasiPage() {
       )}?`
     );
     if (!confirmed) return;
+
+    // --- DUMMY START ---
+    if (donation.isDummy) {
+      setDonations((prev) => prev.filter((item) => item.id !== donation.id));
+      if (selectedDonation?.id === donation.id) {
+        setSelectedDonation(null);
+      }
+      setFeedback({
+        type: "success",
+        message: "Data dummy dihapus dari tampilan sementara.",
+      });
+      return;
+    }
+    // --- DUMMY END ---
 
     try {
       if (donation.proof_public_id) {
@@ -230,25 +282,16 @@ export default function AdminDonasiPage() {
             className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base sm:text-lg font-extrabold text-blue-950">
-                  {selectedDonation.donor_name}
-                </h3>
-                <p className="text-sm font-bold text-purple-800">
-                  {formatRupiah(selectedDonation.amount)} •{" "}
-                  <span className="text-xs font-normal text-slate-400">
-                    {formatWaktu(selectedDonation.created_at)}
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDonation(null)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center cursor-pointer"
-              >
-                ✕
-              </button>
+            <div className="border-b border-slate-100 pb-3">
+              <h3 className="text-base sm:text-lg font-extrabold text-blue-950">
+                {selectedDonation.donor_name}
+              </h3>
+              <p className="text-sm font-bold text-purple-800">
+                {formatRupiah(selectedDonation.amount)} •{" "}
+                <span className="text-xs font-normal text-slate-400">
+                  {formatWaktu(selectedDonation.created_at)}
+                </span>
+              </p>
             </div>
 
             <div className="rounded-xl overflow-hidden bg-slate-100 border border-slate-200">

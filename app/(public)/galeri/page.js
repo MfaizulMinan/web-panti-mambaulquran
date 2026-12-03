@@ -25,7 +25,6 @@ export default function Galeri() {
             created_at,
             album_photos (
               id,
-              caption,
               image_url,
               created_at
             )
@@ -33,7 +32,9 @@ export default function Galeri() {
           .order("event_date", { ascending: false })
           .order("created_at", { ascending: false });
 
-        if (!error && data) {
+        if (error) {
+          console.error("Error query albums:", error);
+        } else if (data) {
           const formatted = data
             .map((album) => ({
               ...album,
@@ -65,31 +66,37 @@ export default function Galeri() {
     });
   };
 
-  const handlePrev = useCallback((e) => {
-    if (e) e.stopPropagation();
-    setIsImageLoaded(false);
-    setLightboxState((prev) => {
-      if (!prev) return null;
-      const totalPhotos = daftarAlbum[prev.albumIndex].fotos.length;
-      return {
-        ...prev,
-        photoIndex: prev.photoIndex === 0 ? totalPhotos - 1 : prev.photoIndex - 1,
-      };
-    });
-  }, [daftarAlbum]);
+  const handlePrev = useCallback(
+    (e) => {
+      if (e) e.stopPropagation();
+      setIsImageLoaded(false);
+      setLightboxState((prev) => {
+        if (!prev) return null;
+        const totalPhotos = daftarAlbum[prev.albumIndex].fotos.length;
+        return {
+          ...prev,
+          photoIndex: prev.photoIndex === 0 ? totalPhotos - 1 : prev.photoIndex - 1,
+        };
+      });
+    },
+    [daftarAlbum]
+  );
 
-  const handleNext = useCallback((e) => {
-    if (e) e.stopPropagation();
-    setIsImageLoaded(false);
-    setLightboxState((prev) => {
-      if (!prev) return null;
-      const totalPhotos = daftarAlbum[prev.albumIndex].fotos.length;
-      return {
-        ...prev,
-        photoIndex: prev.photoIndex === totalPhotos - 1 ? 0 : prev.photoIndex + 1,
-      };
-    });
-  }, [daftarAlbum]);
+  const handleNext = useCallback(
+    (e) => {
+      if (e) e.stopPropagation();
+      setIsImageLoaded(false);
+      setLightboxState((prev) => {
+        if (!prev) return null;
+        const totalPhotos = daftarAlbum[prev.albumIndex].fotos.length;
+        return {
+          ...prev,
+          photoIndex: prev.photoIndex === totalPhotos - 1 ? 0 : prev.photoIndex + 1,
+        };
+      });
+    },
+    [daftarAlbum]
+  );
 
   useEffect(() => {
     if (!lightboxState) {
@@ -151,7 +158,9 @@ export default function Galeri() {
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-blue-900 to-purple-900 opacity-95"></div>
         <div className="absolute inset-0 bg-[url('/banner.jpg')] bg-cover bg-bottom opacity-20 z-0"></div>
         <div className="relative z-10 container mx-auto max-w-3xl">
-          <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold mb-2.5 md:mb-3.5">Galeri Kegiatan</h1>
+          <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold mb-2.5 md:mb-3.5">
+            Galeri Kegiatan
+          </h1>
           <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed">
             Momen-momen kebersamaan dan keceriaan anak-anak Panti Asuhan Mamba'ul Qur'an.
           </p>
@@ -188,7 +197,9 @@ export default function Galeri() {
               {/* Header Judul Album */}
               <div className="border-b border-slate-200 pb-2.5 md:pb-3 mb-4 md:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-1">
                 <div className="relative">
-                  <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950">{album.title}</h2>
+                  <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950">
+                    {album.title}
+                  </h2>
                   <span className="block w-16 md:w-24 h-1 bg-yellow-400 rounded-full mt-1.5"></span>
                 </div>
                 <span className="text-[11px] sm:text-xs md:text-sm font-medium text-slate-400">
@@ -208,13 +219,6 @@ export default function Galeri() {
                       className="w-full h-full bg-cover bg-center group-hover:scale-110 transition duration-700"
                       style={{ backgroundImage: `url('${foto.image_url}')` }}
                     ></div>
-                    {foto.caption && (
-                      <div className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3 sm:p-4 md:p-5">
-                        <p className="text-white font-bold text-xs sm:text-sm md:text-base md:translate-y-3 md:group-hover:translate-y-0 transition-transform duration-300 leading-snug">
-                          {foto.caption}
-                        </p>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -232,9 +236,14 @@ export default function Galeri() {
           onTouchEnd={handleTouchEnd}
         >
           {/* TOP BAR */}
-          <div className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 z-[110]" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 z-[110]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="min-w-0">
-              <p className="text-yellow-400 font-bold text-xs sm:text-sm truncate">{activeAlbum.title}</p>
+              <p className="text-yellow-400 font-bold text-xs sm:text-sm truncate">
+                {activeAlbum.title}
+              </p>
               <p className="text-slate-400 text-[11px] sm:text-xs">
                 Foto {lightboxState.photoIndex + 1} dari {activeAlbum.fotos.length}
               </p>
@@ -245,7 +254,14 @@ export default function Galeri() {
               aria-label="Tutup Galeri"
               className="p-2 sm:p-2.5 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor" className="w-5 h-5 sm:w-6 sm:h-6">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2.2}
+                stroke="currentColor"
+                className="w-5 h-5 sm:w-6 sm:h-6"
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -259,12 +275,22 @@ export default function Galeri() {
               aria-label="Foto Sebelumnya"
               className="hidden md:flex items-center justify-center mr-5 p-3 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2.5}
+                stroke="currentColor"
+                className="w-6 h-6"
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
               </svg>
             </button>
 
-            <div className="relative flex items-center justify-center w-full h-full max-h-[62vh] sm:max-h-[65vh]" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="relative flex items-center justify-center w-full h-full max-h-[62vh] sm:max-h-[65vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
               {!isImageLoaded && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
@@ -273,7 +299,7 @@ export default function Galeri() {
               <img
                 key={activePhoto.id}
                 src={activePhoto.image_url}
-                alt={activePhoto.caption || activeAlbum.title}
+                alt={activeAlbum.title}
                 onLoad={() => setIsImageLoaded(true)}
                 className={`max-h-[62vh] sm:max-h-[65vh] max-w-full w-auto object-contain rounded-xl shadow-2xl transition-opacity duration-300 ${
                   isImageLoaded ? "opacity-100" : "opacity-0"
@@ -287,32 +313,42 @@ export default function Galeri() {
               aria-label="Foto Berikutnya"
               className="hidden md:flex items-center justify-center ml-5 p-3 rounded-full bg-white/10 hover:bg-yellow-400 text-white hover:text-blue-950 border border-white/15 transition flex-shrink-0 cursor-pointer"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2.5}
+                stroke="currentColor"
+                className="w-6 h-6"
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
             </button>
           </div>
 
-          {/* BOTTOM BAR */}
-          <div className="w-full max-w-3xl mx-auto flex flex-col items-center gap-3 z-[110]" onClick={(e) => e.stopPropagation()}>
-            <div className="w-full flex items-center justify-between md:justify-center gap-3">
+{/* BOTTOM BAR */}
+          <div
+            className="w-full max-w-3xl mx-auto flex flex-col items-center gap-3 z-[110]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-center gap-6">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label="Foto Sebelumnya"
                 className="md:hidden p-2.5 rounded-full bg-white/10 active:bg-yellow-400 text-white active:text-blue-950 border border-white/15 transition flex-shrink-0"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
               </button>
-
-              <div className="bg-white/10 border border-white/15 rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 text-center max-w-md">
-                <p className="text-white font-bold text-xs sm:text-sm md:text-base leading-snug">
-                  {activePhoto.caption || activeAlbum.title}
-                </p>
-                <p className="text-slate-400 text-[10px] sm:text-xs mt-0.5 md:hidden">Geser foto atau tekan panah</p>
-              </div>
 
               <button
                 type="button"
@@ -320,7 +356,14 @@ export default function Galeri() {
                 aria-label="Foto Berikutnya"
                 className="md:hidden p-2.5 rounded-full bg-white/10 active:bg-yellow-400 text-white active:text-blue-950 border border-white/15 transition flex-shrink-0"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                 </svg>
               </button>
@@ -335,14 +378,18 @@ export default function Galeri() {
                     key={item.id}
                     type="button"
                     onClick={(e) => selectThumbnail(e, idx)}
-                    aria-label={`Lihat ${item.caption || `Foto ${idx + 1}`}`}
+                    aria-label={`Lihat ${activeAlbum.title} ${idx + 1}`}
                     className={`relative w-12 h-9 sm:w-14 sm:h-10 rounded-lg overflow-hidden flex-shrink-0 transition-all duration-200 cursor-pointer ${
                       isActive
                         ? "ring-2 ring-yellow-400 scale-105 opacity-100"
                         : "opacity-45 hover:opacity-80"
                     }`}
                   >
-                    <img src={item.image_url} alt={item.caption || activeAlbum.title} className="w-full h-full object-cover" />
+                    <img
+                      src={item.image_url}
+                      alt={activeAlbum.title}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 );
               })}

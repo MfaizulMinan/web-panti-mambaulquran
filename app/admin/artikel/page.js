@@ -39,7 +39,7 @@ export default function AdminArtikelPage() {
   const [title, setTitle] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Kegiatan");
   const [customCategory, setCustomCategory] = useState("");
-  const [eventDate, setEventDate] = useState("");
+  const [eventDate, setEventDate] = useState(getTodayDateString());
   const [content, setContent] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -167,13 +167,7 @@ export default function AdminArtikelPage() {
       return;
     }
 
-    if (!eventDate) {
-      setFeedback({
-        type: "error",
-        message: "Tanggal kegiatan wajib dipilih.",
-      });
-      return;
-    }
+    const finalDate = eventDate || getTodayDateString();
 
     if (!editingId && !imageFile) {
       setFeedback({
@@ -222,7 +216,7 @@ export default function AdminArtikelPage() {
           .update({
             title: cleanTitle,
             category: cleanCategory,
-            event_date: eventDate,
+            event_date: finalDate,
             content: cleanContent,
             image_url: imageUrl,
             image_public_id: imagePublicId,
@@ -236,7 +230,7 @@ export default function AdminArtikelPage() {
           {
             title: cleanTitle,
             category: cleanCategory,
-            event_date: eventDate,
+            event_date: finalDate,
             content: cleanContent,
             image_url: imageUrl,
             image_public_id: imagePublicId,
@@ -292,7 +286,6 @@ export default function AdminArtikelPage() {
 
   const formatTanggal = (dateStr) => {
     if (!dateStr) return "-";
-    // Tambahkan T00:00:00 agar tidak bergeser zona waktu saat parsing YYYY-MM-DD
     const normalized = dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`;
     return new Date(normalized).toLocaleDateString("id-ID", {
       day: "numeric",
@@ -301,7 +294,6 @@ export default function AdminArtikelPage() {
     });
   };
 
-  // Gabungkan kategori bawaan + kategori custom yang sudah pernah dibuat di database
   const availableCategories = Array.from(
     new Set([
       ...DEFAULT_CATEGORIES,
@@ -428,12 +420,20 @@ export default function AdminArtikelPage() {
             <label className="block text-xs font-bold text-blue-950 mb-1.5">
               Foto Sampul {editingId ? "(Opsional jika tidak diganti)" : "*"}
             </label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileChange}
-              className="w-full text-xs sm:text-sm text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-100 file:text-purple-800 hover:file:bg-purple-200 cursor-pointer"
-            />
+            <label className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold transition cursor-pointer select-none touch-manipulation">
+              <span>{imageFile ? "Ganti Foto Sampul" : "Pilih Foto Sampul"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </label>
+            {imageFile && (
+              <p className="text-xs text-slate-600 mt-1.5 truncate">
+                File terpilih: <span className="font-semibold">{imageFile.name}</span>
+              </p>
+            )}
             {previewUrl && (
               <div className="mt-3">
                 <img

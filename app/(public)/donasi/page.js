@@ -119,7 +119,9 @@ export default function Donasi() {
         <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-blue-900 to-purple-900 opacity-95"></div>
         <div className="absolute inset-0 bg-[url('/banner.jpg')] bg-cover bg-bottom opacity-20 z-0"></div>
         <div className="relative z-10 container mx-auto max-w-3xl">
-          <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold mb-2.5 md:mb-3.5">Salurkan Kebaikan Anda</h1>
+          <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold mb-2.5 md:mb-3.5">
+            Salurkan Kebaikan Anda
+          </h1>
           <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed">
             Setiap donasi yang Anda berikan akan sangat berarti bagi pendidikan dan kehidupan anak-anak kami.
           </p>
@@ -141,8 +143,12 @@ export default function Donasi() {
                   <img src="/bri.webp" alt="Logo BRI" className="w-full h-full object-contain" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-blue-950 text-sm sm:text-base md:text-lg">Bank Rakyat Indonesia (BRI)</h3>
-                  <p className="text-slate-500 text-[11px] sm:text-xs md:text-sm">Transfer Manual / ATM / M-Banking</p>
+                  <h3 className="font-bold text-blue-950 text-sm sm:text-base md:text-lg">
+                    Bank Rakyat Indonesia (BRI)
+                  </h3>
+                  <p className="text-slate-500 text-[11px] sm:text-xs md:text-sm">
+                    Transfer Manual / ATM / M-Banking
+                  </p>
                 </div>
               </div>
 
@@ -155,14 +161,25 @@ export default function Donasi() {
 
               <div className="text-center">
                 <p className="text-[11px] sm:text-xs md:text-sm text-slate-500 mb-0.5 md:mb-1">Atas Nama</p>
-                <p className="font-bold text-blue-950 text-xs sm:text-sm md:text-base">YAYASAN MAMBA UL QURAN</p>
+                <p className="font-bold text-blue-950 text-xs sm:text-sm md:text-base">
+                  YAYASAN MAMBA UL QURAN
+                </p>
               </div>
             </div>
 
             <div className="bg-yellow-50 border border-yellow-200 p-4 sm:p-5 md:p-6 rounded-2xl">
               <h4 className="font-bold text-yellow-800 mb-1.5 md:mb-2 flex items-center gap-2 text-xs sm:text-sm md:text-base">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0">
-                  <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 01-.988-1.129c1.454-1.272 3.776-1.272 5.23 0 1.513 1.324 1.513 3.518 0 4.842a3.75 3.75 0 01-.837.552c-.676.328-1.028.774-1.028 1.152v.75a.75.75 0 01-1.5 0v-.75c0-1.279 1.06-2.107 1.875-2.502.182-.088.351-.199.503-.331.83-.727.83-1.857 0-2.584zM12 18a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 01-.988-1.129c1.454-1.272 3.776-1.272 5.23 0 1.513 1.324 1.513 3.518 0 4.842a3.75 3.75 0 01-.837.552c-.676.328-1.028.774-1.028 1.152v.75a.75.75 0 01-1.5 0v-.75c0-1.279 1.06-2.107 1.875-2.502.182-.088.351-.199.503-.331.83-.727.83-1.857 0-2.584zM12 18a.75.75 0 100-1.5.75.75 0 000 1.5z"
+                    clipRule="evenodd"
+                  />
                 </svg>
                 Penting:
               </h4>
@@ -182,7 +199,9 @@ export default function Donasi() {
               <form className="space-y-4 md:space-y-5" onSubmit={handleSubmit}>
                 {/* Input Nama */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">Nama Donatur</label>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
+                    Nama Donatur
+                  </label>
                   <input
                     type="text"
                     value={donorName}
@@ -191,12 +210,16 @@ export default function Donasi() {
                     className="w-full px-3.5 py-2.5 md:px-4 md:py-3 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition disabled:bg-slate-50"
                     placeholder="Masukkan nama Anda (atau 'Hamba Allah')"
                   />
-                  <p className="text-[10px] sm:text-xs text-slate-500 mt-1">*Kosongkan jika ingin donasi secara anonim.</p>
+                  <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
+                    *Kosongkan jika ingin donasi secara anonim.
+                  </p>
                 </div>
 
                 {/* Input Nominal */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">Nominal Transfer (Rp)</label>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
+                    Nominal Transfer (Rp)
+                  </label>
                   <input
                     type="number"
                     required
@@ -211,23 +234,36 @@ export default function Donasi() {
 
                 {/* Input Upload Bukti */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">Upload Bukti Transfer</label>
-                  <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-5 md:p-6 text-center hover:bg-slate-50 transition cursor-pointer relative">
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
+                    Upload Bukti Transfer
+                  </label>
+                  <label className="block border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-slate-50 rounded-xl p-4 sm:p-5 md:p-6 text-center transition cursor-pointer select-none touch-manipulation">
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={handleFileChange}
                       disabled={isSubmitting}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      className="sr-only"
                     />
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8 md:w-10 md:h-10 mx-auto text-slate-400 mb-1.5 md:mb-2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-8 h-8 md:w-10 md:h-10 mx-auto text-slate-400 mb-1.5 md:mb-2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
+                      />
                     </svg>
                     <p className="text-xs sm:text-sm text-slate-600 font-medium break-all">
                       {fileName ? fileName : "Klik untuk memilih gambar (JPG/PNG)"}
                     </p>
-                  </div>
+                  </label>
                   <p className="text-[10px] sm:text-xs text-slate-500 mt-1.5 md:mt-2">
                     Sistem akan memverifikasi bukti transaksi secara otomatis, dan melakukan pencatatan secara otomatis.
                   </p>
@@ -257,7 +293,9 @@ export default function Donasi() {
               </form>
             </div>
 
-            <p className="text-[10px] sm:text-xs text-center text-slate-400 mt-3 md:mt-4">Data Anda dijamin aman dan bersifat rahasia.</p>
+            <p className="text-[10px] sm:text-xs text-center text-slate-400 mt-3 md:mt-4">
+              Data Anda dijamin aman dan bersifat rahasia.
+            </p>
           </div>
         </div>
       </div>
