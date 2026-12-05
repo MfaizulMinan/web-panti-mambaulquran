@@ -77,12 +77,27 @@ export async function DELETE(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { public_id } = await request.json();
-    if (!public_id) {
+    const body = await request.json();
+    let publicId = body?.public_id;
+
+    // Fallback: jika frontend mengirim url penuh Cloudinary
+    if (!publicId && body?.url) {
+      const cleanUrl = String(body.url).split('?')[0];
+      const marker = '/upload/';
+      const idx = cleanUrl.indexOf(marker);
+      if (idx !== -1) {
+        let rest = cleanUrl.slice(idx + marker.length);
+        const ver = rest.match(/(?:^|\/)v\d+\/(.+)$/);
+        if (ver) rest = ver[1];
+        publicId = rest.replace(/\.[^/.]+$/, '');
+      }
+    }
+
+    if (!publicId) {
       return NextResponse.json({ error: 'public_id wajib diisi.' }, { status: 400 });
     }
 
-    await cloudinary.uploader.destroy(public_id);
+    await cloudinary.uploader.destroy(publicId, { invalidate: true });
     return NextResponse.json({ message: 'Gambar berhasil dihapus dari penyimpanan.' });
   } catch (error) {
     console.error('Delete image error:', error);
