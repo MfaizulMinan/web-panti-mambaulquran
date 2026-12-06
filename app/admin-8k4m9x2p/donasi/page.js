@@ -18,6 +18,17 @@ export default function AdminDonasiPage() {
       .from("donations")
       .select("*")
       .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Fetch donations error:", error);
+      setFeedback({
+        type: "error",
+        message: "Gagal memuat data donasi dari database.",
+      });
+    } else {
+      setDonations(data || []);
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -31,20 +42,6 @@ export default function AdminDonasiPage() {
       )}?`
     );
     if (!confirmed) return;
-
-    // --- DUMMY START ---
-    if (donation.isDummy) {
-      setDonations((prev) => prev.filter((item) => item.id !== donation.id));
-      if (selectedDonation?.id === donation.id) {
-        setSelectedDonation(null);
-      }
-      setFeedback({
-        type: "success",
-        message: "Data dummy dihapus dari tampilan sementara.",
-      });
-      return;
-    }
-    // --- DUMMY END ---
 
     try {
       if (donation.proof_public_id) {

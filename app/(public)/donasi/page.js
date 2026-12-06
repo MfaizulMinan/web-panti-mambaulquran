@@ -16,6 +16,15 @@ export default function Donasi() {
   const [feedback, setFeedback] = useState({ type: "", message: "" });
   const fileInputRef = useRef(null);
 
+  const handleAmountChange = (e) => {
+    const rawDigits = e.target.value.replace(/\D/g, "");
+    if (!rawDigits) {
+      setAmount("");
+      return;
+    }
+    setAmount(Number(rawDigits).toLocaleString("id-ID"));
+  };
+
   const validateAndSetFile = (file, inputEl) => {
     if (!file) return;
 
@@ -75,7 +84,7 @@ export default function Donasi() {
     e.preventDefault();
     setFeedback({ type: "", message: "" });
 
-    const numericAmount = Number(amount);
+    const numericAmount = Number(amount.replace(/\D/g, ""));
     if (!numericAmount || numericAmount < 1000) {
       setFeedback({
         type: "error",
@@ -250,18 +259,23 @@ export default function Donasi() {
                 {/* Input Nominal */}
                 <div>
                   <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
-                    Nominal Transfer (Rp)
+                    Nominal Transfer
                   </label>
-                  <input
-                    type="number"
-                    required
-                    min="1000"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 md:px-4 md:py-3 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition disabled:bg-slate-50"
-                    placeholder="Contoh: 100000"
-                  />
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3.5 md:left-4 text-xs sm:text-sm font-bold text-slate-500 select-none">
+                      Rp
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={amount}
+                      onChange={handleAmountChange}
+                      disabled={isSubmitting}
+                      className="w-full pl-10 md:pl-11 pr-3.5 py-2.5 md:pr-4 md:py-3 text-xs sm:text-sm font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition disabled:bg-slate-50"
+                      placeholder="100.000"
+                    />
+                  </div>
                 </div>
 
                 {/* Input Upload Bukti */}
