@@ -255,9 +255,9 @@ export default function Home() {
           <span className="text-yellow-400 font-bold tracking-widest uppercase text-[9px] sm:text-[11px] md:text-xs mb-2.5 md:mb-4 bg-blue-900/50 px-3 md:px-4 py-1 rounded-full border border-yellow-400/30">
             Panti Asuhan Sidoarjo • Sejak 2007
           </span>
-          <h2 className="text-xl sm:text-3xl md:text-5xl font-extrabold mb-2.5 sm:mb-4 md:mb-5 leading-tight max-w-3xl">
-            Yayasan Panti Asuhan Mamba'ul Qur'an
-          </h2>
+          <h1 className="text-xl sm:text-3xl md:text-5xl font-extrabold mb-2.5 sm:mb-4 md:mb-5 leading-tight max-w-3xl">
+            Yayasan Panti Asuhan Mamba&apos;ul Qur&apos;an Sidoarjo
+          </h1>
           <p className="text-xs sm:text-sm md:text-lg text-slate-300 mb-5 sm:mb-7 md:mb-9 max-w-2xl leading-relaxed">
             Membangun harapan dan merawat masa depan anak-anak yatim, piatu, dhuafa, dan terlantar melalui pendidikan, kasih sayang, dan bekal agama yang layak.
           </p>
@@ -274,15 +274,15 @@ export default function Home() {
       <section className="bg-white border-b border-slate-200 py-5 sm:py-7 md:py-9">
         <div className="container mx-auto px-3 md:px-6 grid grid-cols-3 items-center divide-x divide-slate-200">
           <div className="text-center px-1">
-            <h4 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">40<span className="text-yellow-500">+</span></h4>
+            <p className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">40<span className="text-yellow-500">+</span></p>
             <p className="text-slate-500 font-medium mt-0.5 text-[10px] sm:text-xs md:text-sm">Anak Asuh</p>
           </div>
           <div className="text-center px-1">
-            <h4 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">2007</h4>
+            <p className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">2007</p>
             <p className="text-slate-500 font-medium mt-0.5 text-[10px] sm:text-xs md:text-sm">Tahun Berdiri</p>
           </div>
           <div className="text-center px-1">
-            <h4 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">300<span className="text-yellow-500">+</span></h4>
+            <p className="text-xl sm:text-2xl md:text-3xl font-extrabold text-blue-950">300<span className="text-yellow-500">+</span></p>
             <p className="text-slate-500 font-medium mt-0.5 text-[10px] sm:text-xs md:text-sm">Donatur & Relawan</p>
           </div>
         </div>
@@ -291,10 +291,10 @@ export default function Home() {
       {/* 3. SEKILAS TENTANG KAMI */}
       <section className="py-10 sm:py-14 md:py-20 px-4 md:px-6">
         <div className="container mx-auto max-w-3xl text-center">
-          <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-2.5 md:mb-3.5">Sekilas Tentang Kami</h3>
+          <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-2.5 md:mb-3.5">Sekilas Tentang Kami</h2>
           <div className="w-10 md:w-14 h-1 bg-yellow-400 mx-auto rounded mb-4 md:mb-5"></div>
           <p className="text-slate-600 leading-relaxed text-xs sm:text-sm md:text-base mb-5 md:mb-7">
-            Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo didirikan sejak tahun 2007 dengan niat mulia untuk menjadi rumah bagi anak-anak yatim, piatu, dhuafa, dan terlantar. Kami berkomitmen memberikan pengasuhan, pendidikan formal, serta bimbingan agama untuk mencetak generasi Qur'ani yang mandiri.
+            Yayasan Panti Asuhan Mamba&apos;ul Qur&apos;an Sidoarjo didirikan sejak tahun 2007 dengan niat mulia untuk menjadi rumah bagi anak-anak yatim, piatu, dhuafa, dan terlantar. Kami berkomitmen memberikan pengasuhan, pendidikan formal, serta bimbingan agama untuk mencetak generasi Qur&apos;ani yang mandiri.
           </p>
           <Link
             href="/profil"
@@ -373,7 +373,7 @@ export default function Home() {
         <div className="container mx-auto max-w-6xl">
           <div className="flex justify-between items-end mb-5 md:mb-8 gap-2">
             <div>
-              <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-0.5 md:mb-1.5">Momen Kebersamaan</h3>
+              <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-0.5 md:mb-1.5">Momen Kebersamaan</h2>
               <p className="text-slate-500 text-[11px] sm:text-xs md:text-sm">Potret kecil keceriaan anak-anak kami.</p>
             </div>
             <Link href="/galeri" className="text-blue-900 font-semibold hover:text-yellow-500 hover:underline transition text-[11px] sm:text-xs md:text-sm whitespace-nowrap">
@@ -418,7 +418,7 @@ export default function Home() {
         <div className="container mx-auto max-w-6xl">
           <div className="flex justify-between items-end mb-5 md:mb-8 gap-2">
             <div>
-              <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-0.5 md:mb-1.5">Kabar Terbaru</h3>
+              <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-0.5 md:mb-1.5">Kabar Terbaru</h2>
               <p className="text-slate-500 text-[11px] sm:text-xs md:text-sm">Ikuti perkembangan dan kegiatan terbaru dari panti asuhan kami.</p>
             </div>
             <Link href="/artikel" className="text-blue-900 font-semibold hover:text-yellow-500 hover:underline transition text-[11px] sm:text-xs md:text-sm whitespace-nowrap">
@@ -467,9 +467,9 @@ export default function Home() {
                     <span className="text-[9px] md:text-[11px] font-bold text-yellow-600 uppercase tracking-wider mb-1 md:mb-1.5 block">
                       {article.category || "Kegiatan"}
                     </span>
-                    <h4 className="text-xs sm:text-sm md:text-base font-bold text-blue-950 mb-1.5 leading-snug line-clamp-2">
+                    <h3 className="text-xs sm:text-sm md:text-base font-bold text-blue-950 mb-1.5 leading-snug line-clamp-2">
                       {article.title}
-                    </h4>
+                    </h3>
                     <span className="text-[11px] md:text-xs font-semibold text-slate-400">
                       {formatTanggal(article.event_date || article.created_at)}
                     </span>
@@ -485,7 +485,7 @@ export default function Home() {
       <section className="bg-gradient-to-br from-blue-950 via-blue-900 to-purple-950 py-12 sm:py-16 md:py-22 px-4 md:px-6 relative overflow-hidden">
         <div className="container mx-auto max-w-4xl relative z-10">
           <div className="text-center mb-8 md:mb-10">
-            <h3 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-white mb-2.5 md:mb-3.5">Cerita Mereka</h3>
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-white mb-2.5 md:mb-3.5">Cerita Mereka</h2>
             <div className="w-10 md:w-14 h-1 bg-yellow-400 mx-auto rounded"></div>
           </div>
 
@@ -555,7 +555,7 @@ export default function Home() {
       <section className="py-10 sm:py-14 md:py-20 px-4 md:px-6 bg-white border-b border-slate-200">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-6 md:mb-12">
-            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-2.5 md:mb-3.5">Program Kami</h3>
+            <h2 className="text-base sm:text-xl md:text-2xl font-bold text-blue-950 mb-2.5 md:mb-3.5">Program Kami</h2>
             <div className="w-10 md:w-14 h-1 bg-yellow-400 mx-auto rounded mb-3 md:mb-5"></div>
             <p className="text-slate-500 max-w-xl mx-auto text-[11px] sm:text-xs md:text-sm">
               Tiga pilar utama yang kami jalankan untuk memastikan tumbuh kembang anak yang optimal.
@@ -567,9 +567,9 @@ export default function Home() {
                 📚
               </div>
               <div className="text-left md:text-center">
-                <h4 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
+                <h3 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
                   Pendidikan & Keagamaan
-                </h4>
+                </h3>
                 <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                   Memastikan setiap anak memperoleh hak belajar di sekolah formal serta pendampingan ilmu agama dan budi pekerti yang baik.
                 </p>
@@ -581,9 +581,9 @@ export default function Home() {
                 🏠
               </div>
               <div className="text-left md:text-center">
-                <h4 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
+                <h3 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
                   Asrama & Kasih Sayang
-                </h4>
+                </h3>
                 <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                   Menyediakan tempat tinggal yang layak dan aman bagi anak yatim, piatu, dhuafa, dan terlantar dengan pengasuhan penuh kasih layaknya keluarga sendiri.
                 </p>
@@ -595,9 +595,9 @@ export default function Home() {
                 🩺
               </div>
               <div className="text-left md:text-center">
-                <h4 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
+                <h3 className="text-sm sm:text-base md:text-lg font-bold text-blue-950 mb-1 md:mb-2.5">
                   Kesehatan & Gizi
-                </h4>
+                </h3>
                 <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                   Pemantauan kesehatan rutin dan penyediaan makanan bergizi untuk mendukung pertumbuhan fisik anak.
                 </p>
@@ -653,7 +653,7 @@ export default function Home() {
               <img
                 key={activePhoto.id}
                 src={activePhoto.image_url}
-                alt={`Momen Kebersamaan ${lightboxIndex + 1}`}
+                alt={`Momen Kebersamaan Panti Asuhan Mamba'ul Qur'an Sidoarjo ${lightboxIndex + 1}`}
                 className="max-h-[70vh] max-w-full w-auto object-contain rounded-xl shadow-2xl"
               />
             </div>

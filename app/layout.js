@@ -52,12 +52,34 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NGO",
+    name: "Yayasan Panti Asuhan Mamba'ul Qur'an",
+    alternateName: "Panti Asuhan Mamba'ul Qur'an Sidoarjo",
+    url: "https://www.pantiasuhan-mambaulquran.or.id",
+    logo: "https://www.pantiasuhan-mambaulquran.or.id/logo.png",
+    foundingDate: "2007",
+    description:
+      "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo merawat dan mendidik anak-anak yatim, piatu, dhuafa, dan terlantar sejak 2007.",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Sidoarjo",
+      addressRegion: "Jawa Timur",
+      addressCountry: "ID",
+    },
+  };
+
   return (
     <html
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <PwaRegister />
         {children}
       </body>
