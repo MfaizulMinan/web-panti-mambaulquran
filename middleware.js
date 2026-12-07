@@ -32,21 +32,23 @@ export async function middleware(request) {
     }
   );
 
+  // Gunakan getSession() di middleware agar tidak melakukan HTTP round-trip ke server Supabase
+  // setiap kali klik menu navigasi (validasi getUser() tetap berjalan di API & RLS database)
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
   const pathname = request.nextUrl.pathname;
 
-  // Jika mengakses rute admin tanpa login -> redirect ke halaman login
-  if (pathname.startsWith(ADMIN_PATH) && !user) {
+  // Jika mengakses rute admin tanpa sesi login -> redirect ke halaman login
+  if (pathname.startsWith(ADMIN_PATH) && !session) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = LOGIN_PATH;
     return NextResponse.redirect(loginUrl);
   }
 
   // Jika sudah login tapi membuka halaman login -> langsung arahkan ke dashboard admin
-  if (pathname === LOGIN_PATH && user) {
+  if (pathname === LOGIN_PATH && session) {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = ADMIN_PATH;
     return NextResponse.redirect(adminUrl);

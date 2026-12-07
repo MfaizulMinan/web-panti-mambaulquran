@@ -3,9 +3,9 @@ import cloudinary from '@/lib/cloudinary';
 import { createServerSupabase } from '@/lib/supabaseServer';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_SIZE_BYTES = 10 * 1024 * 1024; // Dinaikkan ke 10MB karena akan dikompres otomatis oleh Cloudinary
 
-// POST: Upload gambar (Khusus Admin)
+// POST: Upload gambar (Khusus Admin) dengan Auto-Compress & Auto-WebP
 export async function POST(request) {
   try {
     // 1. Cek sesi login admin
@@ -24,7 +24,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'File gambar tidak ditemukan.' }, { status: 400 });
     }
 
-    // 2. Validasi tipe file & ukuran (NFR-07)
+    // 2. Validasi tipe file & ukuran
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
         { error: 'Format file tidak didukung. Hanya menerima JPG, PNG, atau WEBP.' },
@@ -34,12 +34,12 @@ export async function POST(request) {
 
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
-        { error: 'Ukuran gambar terlalu besar (maksimal 5MB).' },
+        { error: 'Ukuran gambar terlalu besar (maksimal 10MB).' },
         { status: 400 }
       );
     }
 
-    // 3. Konversi file ke Buffer dan upload ke Cloudinary
+    // 3. Konversi file ke Buffer dan upload ke Cloudinary (Auto-WebP + Auto-Compress)
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
@@ -48,6 +48,11 @@ export async function POST(request) {
         {
           folder: folder,
           resource_type: 'image',
+          format: 'webp', // Otomatis konversi ke WebP saat disimpan
+          transformation: [
+            { width: 1280, crop: 'limit' }, // Perkecil jika lebar > 1280px, biarkan jika sudah kecil
+            { quality: 'auto:good' },       // Kompresi otomatis cerdas tanpa merusak visual
+          ],
         },
         (error, result) => {
           if (error) reject(error);

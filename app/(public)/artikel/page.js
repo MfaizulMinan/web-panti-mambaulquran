@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabaseClient";
+import { getOptimizedImageUrl } from "@/lib/cloudinaryUrl";
 
 export default function Artikel() {
   const supabase = createClient();
@@ -152,11 +153,14 @@ export default function Artikel() {
                 href={`/artikel/${artikel.id}`}
                 className="bg-white rounded-xl md:rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 group flex flex-col cursor-pointer"
               >
-                <div className="overflow-hidden">
-                  <div
-                    className="h-28 sm:h-40 md:h-52 bg-slate-300 bg-cover bg-center group-hover:scale-105 transition duration-500"
-                    style={{ backgroundImage: `url('${artikel.image_url}')` }}
-                  ></div>
+                <div className="overflow-hidden h-28 sm:h-40 md:h-52 bg-slate-300">
+                  <img
+                    src={getOptimizedImageUrl(artikel.image_url, 480)}
+                    alt={artikel.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  />
                 </div>
                 <div className="p-3.5 sm:p-4 md:p-6 flex flex-col flex-grow">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 mb-1.5 md:mb-2.5">

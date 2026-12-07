@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabaseClient";
+import { getOptimizedImageUrl } from '@/lib/cloudinaryUrl';
 
 export default function Galeri() {
   const supabase = createClient();
@@ -215,10 +216,13 @@ export default function Galeri() {
                     onClick={() => openLightbox(albumIndex, photoIndex)}
                     className="relative group rounded-xl md:rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 aspect-[4/3] bg-slate-200"
                   >
-                    <div
-                      className="w-full h-full bg-cover bg-center group-hover:scale-110 transition duration-700"
-                      style={{ backgroundImage: `url('${foto.image_url}')` }}
-                    ></div>
+                    <img
+                      src={getOptimizedImageUrl(foto.image_url, 480)}
+                      alt={`${album.title} - Foto ${photoIndex + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                    />
                   </div>
                 ))}
               </div>
@@ -298,8 +302,9 @@ export default function Galeri() {
               )}
               <img
                 key={activePhoto.id}
-                src={activePhoto.image_url}
+                src={getOptimizedImageUrl(activePhoto.image_url, 1200)}
                 alt={activeAlbum.title}
+                decoding="async"
                 onLoad={() => setIsImageLoaded(true)}
                 className={`max-h-[62vh] sm:max-h-[65vh] max-w-full w-auto object-contain rounded-xl shadow-2xl transition-opacity duration-300 ${
                   isImageLoaded ? "opacity-100" : "opacity-0"
@@ -326,7 +331,7 @@ export default function Galeri() {
             </button>
           </div>
 
-{/* BOTTOM BAR */}
+          {/* BOTTOM BAR */}
           <div
             className="w-full max-w-3xl mx-auto flex flex-col items-center gap-3 z-[110]"
             onClick={(e) => e.stopPropagation()}
@@ -386,8 +391,10 @@ export default function Galeri() {
                     }`}
                   >
                     <img
-                      src={item.image_url}
+                      src={getOptimizedImageUrl(item.image_url, 160)}
                       alt={activeAlbum.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </button>

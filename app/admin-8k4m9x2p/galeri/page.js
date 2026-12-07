@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback, memo } from "react";
 import { createClient } from "@/lib/supabaseClient";
+import { getOptimizedImageUrl } from "@/lib/cloudinaryUrl";
 
 function sanitizeText(str) {
   if (!str) return "";
@@ -18,178 +19,57 @@ function getTodayDateString() {
   return local.toISOString().split("T")[0];
 }
 
-export default function AdminGaleriPage() {
-  const supabase = createClient();
+function formatTanggal(dateStr) {
+  if (!dateStr) return "-";
+  const normalized = dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`;
+  return new Date(normalized).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
-  const [albums, setAlbums] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // State Form Buat Album Baru
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [albumTitle, setAlbumTitle] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [initialFiles, setInitialFiles] = useState([]);
-
-  // State Mode Edit Album (mengontrol form edit, + tambah foto, hapus foto, dan hapus album)
-  const [editingAlbumId, setEditingAlbumId] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDate, setEditDate] = useState("");
+// Sub-komponen terisolasi agar klik tombol Edit / ketik input hanya me-render 1 kartu ini
+const AlbumCard = memo(function AlbumCard({
+  album,
+  supabase,
+  uploadPhotosToAlbum,
+  onAlbumUpdated,
+  onAlbumDeleted,
+  onFeedback,
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(album.title || "");
+  const [editDate, setEditDate] = useState(
+    album.event_date ? album.event_date.slice(0, 10) : getTodayDateString()
+  );
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // State Upload Tambahan ke Album yang Sudah Ada
-  const [uploadingAlbumId, setUploadingAlbumId] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
-
-  // State Hapus Foto / Album
   const [deletingPhotoId, setDeletingPhotoId] = useState(null);
-  const [deletingAlbumId, setDeletingAlbumId] = useState(null);
+  const [isDeletingAlbum, setIsDeletingAlbum] = useState(false);
 
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const photos = album.album_photos || [];
 
-  const fetchAlbums = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("albums")
-      .select("*, album_photos(id, image_url, image_public_id, created_at)")
-      .order("event_date", { ascending: false })
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Gagal memuat album:", error);
-    } else {
-      setAlbums(data || []);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchAlbums();
-  }, []);
-
-  // Fungsi helper untuk mengunggah sekumpulan file ke Cloudinary & menyimpannya ke album_photos
-  const uploadPhotosToAlbum = async (albumId, filesArray) => {
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    const validFiles = filesArray.filter(
-      (f) => allowed.includes(f.type) && f.size <= 5 * 1024 * 1024
-    );
-
-    if (validFiles.length === 0) {
-      throw new Error(
-        "Tidak ada file valid. Gunakan format JPG, PNG, atau WEBP (maks. 5MB per foto)."
+  const handleToggleEdit = () => {
+    onFeedback({ type: "", message: "" });
+    if (!isEditing) {
+      setEditTitle(album.title || "");
+      setEditDate(
+        album.event_date ? album.event_date.slice(0, 10) : getTodayDateString()
       );
     }
-
-    const insertedRows = [];
-
-    for (let i = 0; i < validFiles.length; i++) {
-      setUploadProgress(`Mengunggah foto ${i + 1} dari ${validFiles.length}...`);
-      const formData = new FormData();
-      formData.append("file", validFiles[i]);
-      formData.append("folder", "panti-mambaul-quran/gallery");
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || `Gagal mengunggah foto ke-${i + 1}.`);
-      }
-
-      insertedRows.push({
-        album_id: albumId,
-        image_url: data.url,
-        image_public_id: data.public_id,
-      });
-    }
-
-    const { error: dbError } = await supabase
-      .from("album_photos")
-      .insert(insertedRows);
-
-    if (dbError) throw dbError;
-    return validFiles.length;
+    setIsEditing((prev) => !prev);
   };
 
-  // Buat Album Baru (+ langsung unggah foto awal jika dipilih)
-  const handleCreateAlbum = async (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
-    setFeedback({ type: "", message: "" });
-
-    const cleanTitle = sanitizeText(albumTitle);
-    if (!cleanTitle) {
-      setFeedback({ type: "error", message: "Judul album wajib diisi." });
-      return;
-    }
-
-    const finalDate = eventDate || getTodayDateString();
-
-    setSubmitting(true);
-    try {
-      const { data: newAlbum, error: albumError } = await supabase
-        .from("albums")
-        .insert([{ title: cleanTitle, event_date: finalDate }])
-        .select()
-        .single();
-
-      if (albumError) throw albumError;
-
-      let uploadedCount = 0;
-      if (initialFiles.length > 0) {
-        uploadedCount = await uploadPhotosToAlbum(newAlbum.id, initialFiles);
-      }
-
-      setAlbumTitle("");
-      setEventDate(getTodayDateString());
-      setInitialFiles([]);
-      setShowCreateForm(false);
-      setUploadProgress("");
-
-      setFeedback({
-        type: "success",
-        message:
-          uploadedCount > 0
-            ? `Album "${cleanTitle}" beserta ${uploadedCount} foto berhasil dibuat.`
-            : `Album "${cleanTitle}" berhasil dibuat.`,
-      });
-
-      fetchAlbums();
-    } catch (err) {
-      console.error("Create album error:", err);
-      setFeedback({
-        type: "error",
-        message: err.message || "Gagal membuat album baru.",
-      });
-    } finally {
-      setSubmitting(false);
-      setUploadProgress("");
-    }
-  };
-
-  // Masuk / Keluar Mode Edit Album
-  const toggleEditAlbum = (album) => {
-    setFeedback({ type: "", message: "" });
-    if (editingAlbumId === album.id) {
-      setEditingAlbumId(null);
-      return;
-    }
-    setEditingAlbumId(album.id);
-    setEditTitle(album.title || "");
-    setEditDate(
-      album.event_date ? album.event_date.slice(0, 10) : getTodayDateString()
-    );
-  };
-
-  // Simpan Perubahan Judul & Tanggal Album
-  const handleSaveEditAlbum = async (e, albumId) => {
-    e.preventDefault();
-    setFeedback({ type: "", message: "" });
+    onFeedback({ type: "", message: "" });
 
     const cleanTitle = sanitizeText(editTitle);
     if (!cleanTitle) {
-      setFeedback({ type: "error", message: "Judul album tidak boleh kosong." });
+      onFeedback({ type: "error", message: "Judul album tidak boleh kosong." });
       return;
     }
 
@@ -200,18 +80,18 @@ export default function AdminGaleriPage() {
       const { error } = await supabase
         .from("albums")
         .update({ title: cleanTitle, event_date: finalDate })
-        .eq("id", albumId);
+        .eq("id", album.id);
 
       if (error) throw error;
 
-      setFeedback({
+      onAlbumUpdated(album.id, { title: cleanTitle, event_date: finalDate });
+      onFeedback({
         type: "success",
         message: `Album "${cleanTitle}" berhasil diperbarui.`,
       });
-      fetchAlbums();
     } catch (err) {
       console.error("Update album error:", err);
-      setFeedback({
+      onFeedback({
         type: "error",
         message: err.message || "Gagal memperbarui album.",
       });
@@ -220,40 +100,43 @@ export default function AdminGaleriPage() {
     }
   };
 
-  // Tambah Foto ke Album yang Sedang Diedit
-  const handleAddMorePhotos = async (albumId, e) => {
+  const handleAddMorePhotos = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    setFeedback({ type: "", message: "" });
-    setUploadingAlbumId(albumId);
+    onFeedback({ type: "", message: "" });
+    setIsUploading(true);
 
     try {
-      const count = await uploadPhotosToAlbum(albumId, files);
-      setFeedback({
-        type: "success",
-        message: `${count} foto baru berhasil ditambahkan ke album.`,
+      const newPhotos = await uploadPhotosToAlbum(
+        album.id,
+        files,
+        setUploadProgress
+      );
+      onAlbumUpdated(album.id, {
+        album_photos: [...photos, ...newPhotos],
       });
-      fetchAlbums();
+      onFeedback({
+        type: "success",
+        message: `${newPhotos.length} foto baru berhasil ditambahkan ke album.`,
+      });
     } catch (err) {
       console.error("Add photos error:", err);
-      setFeedback({
+      onFeedback({
         type: "error",
         message: err.message || "Gagal menambahkan foto.",
       });
     } finally {
-      setUploadingAlbumId(null);
+      setIsUploading(false);
       setUploadProgress("");
       e.target.value = "";
     }
   };
 
-  // Hapus Satu Foto dari Album
   const handleDeletePhoto = async (photo) => {
-    const confirmed = window.confirm("Hapus foto ini dari album?");
-    if (!confirmed) return;
+    if (!window.confirm("Hapus foto ini dari album?")) return;
 
-    setFeedback({ type: "", message: "" });
+    onFeedback({ type: "", message: "" });
     setDeletingPhotoId(photo.id);
 
     try {
@@ -276,11 +159,13 @@ export default function AdminGaleriPage() {
 
       if (error) throw error;
 
-      setFeedback({ type: "success", message: "Foto berhasil dihapus." });
-      fetchAlbums();
+      onAlbumUpdated(album.id, {
+        album_photos: photos.filter((p) => p.id !== photo.id),
+      });
+      onFeedback({ type: "success", message: "Foto berhasil dihapus." });
     } catch (err) {
       console.error("Delete photo error:", err);
-      setFeedback({
+      onFeedback({
         type: "error",
         message: err.message || "Gagal menghapus foto.",
       });
@@ -289,63 +174,360 @@ export default function AdminGaleriPage() {
     }
   };
 
-  // Hapus Seluruh Album Beserta Semua Fotonya
-  const handleDeleteAlbum = async (album) => {
-    const photos = album.album_photos || [];
+  const handleDeleteAlbum = async () => {
     const confirmed = window.confirm(
       `Hapus album "${album.title}" beserta ${photos.length} foto di dalamnya?`
     );
     if (!confirmed) return;
 
-    setFeedback({ type: "", message: "" });
-    setDeletingAlbumId(album.id);
+    onFeedback({ type: "", message: "" });
+    setIsDeletingAlbum(true);
 
     try {
-      for (const photo of photos) {
-        if (photo.image_public_id) {
-          const res = await fetch("/api/upload", {
+      // Hapus semua file Cloudinary secara paralel (jauh lebih cepat daripada satu-satu)
+      const deleteRequests = photos
+        .filter((photo) => photo.image_public_id)
+        .map((photo) =>
+          fetch("/api/upload", {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ public_id: photo.image_public_id }),
-          });
-          if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error(
-              data.error || "Gagal menghapus salah satu file gambar di storage."
-            );
-          }
-        }
-      }
+          }).then(async (res) => {
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({}));
+              throw new Error(
+                data.error || "Gagal menghapus salah satu file gambar di storage."
+              );
+            }
+          })
+        );
+
+      await Promise.all(deleteRequests);
 
       const { error } = await supabase.from("albums").delete().eq("id", album.id);
       if (error) throw error;
 
-      if (editingAlbumId === album.id) {
-        setEditingAlbumId(null);
-      }
-
-      setFeedback({ type: "success", message: "Album berhasil dihapus." });
-      fetchAlbums();
+      onAlbumDeleted(album.id);
+      onFeedback({ type: "success", message: "Album berhasil dihapus." });
     } catch (err) {
       console.error("Delete album error:", err);
-      setFeedback({
+      onFeedback({
         type: "error",
         message: err.message || "Gagal menghapus album.",
       });
-    } finally {
-      setDeletingAlbumId(null);
+      setIsDeletingAlbum(false);
     }
   };
 
-  const formatTanggal = (dateStr) => {
-    if (!dateStr) return "-";
-    const normalized = dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`;
-    return new Date(normalized).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
+  return (
+    <div
+      style={{ contentVisibility: "auto", containIntrinsicSize: "0 260px" }}
+      className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4"
+    >
+      {/* Header Kartu Album */}
+      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800">
+              {photos.length} Foto
+            </span>
+            <span className="text-xs text-slate-400">
+              {formatTanggal(album.event_date)}
+            </span>
+          </div>
+          <h3 className="text-sm sm:text-base font-extrabold text-blue-950 mt-1">
+            {album.title}
+          </h3>
+        </div>
+
+        <button
+          type="button"
+          disabled={isDeletingAlbum}
+          onClick={handleToggleEdit}
+          className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-purple-100 active:scale-95 text-slate-700 hover:text-purple-900 text-xs font-bold transition cursor-pointer"
+        >
+          {isEditing ? "Selesai" : "Edit"}
+        </button>
+      </div>
+
+      {/* Panel Aksi & Edit Album */}
+      {isEditing && (
+        <div className="bg-slate-50 rounded-xl p-3.5 sm:p-4 border border-slate-200 space-y-4">
+          <form onSubmit={handleSaveEdit} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-blue-950 mb-1">
+                  Judul Album
+                </label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-blue-950 mb-1">
+                  Tanggal Kegiatan
+                </label>
+                <input
+                  type="date"
+                  value={editDate}
+                  onChange={(e) => setEditDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="w-full sm:w-auto px-4 py-2 rounded-lg bg-blue-950 hover:bg-purple-900 active:scale-95 text-white text-xs font-bold transition disabled:opacity-60 cursor-pointer"
+              >
+                {savingEdit ? "Menyimpan..." : "Simpan Info Album"}
+              </button>
+            </div>
+          </form>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+            <label className="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-blue-950 hover:bg-purple-900 active:scale-95 text-white text-xs font-bold transition cursor-pointer">
+              {isUploading ? "Mengunggah..." : "+ Tambah Foto"}
+              <input
+                type="file"
+                multiple
+                disabled={isUploading || isDeletingAlbum}
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAddMorePhotos}
+                className="sr-only"
+              />
+            </label>
+
+            <button
+              type="button"
+              disabled={isDeletingAlbum}
+              onClick={handleDeleteAlbum}
+              className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 active:scale-95 text-red-600 hover:text-white text-xs font-bold transition disabled:opacity-60 cursor-pointer"
+            >
+              {isDeletingAlbum ? "Menghapus..." : "Hapus Album"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isUploading && uploadProgress && (
+        <p className="text-xs font-semibold text-purple-800 bg-purple-50 px-3 py-2 rounded-lg">
+          {uploadProgress}
+        </p>
+      )}
+
+      {/* Grid Foto dalam Album */}
+      {photos.length === 0 ? (
+        <p className="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">
+          Belum ada foto di dalam album ini. Tekan <strong>Edit</strong> lalu{" "}
+          <strong>+ Tambah Foto</strong> untuk mengunggah.
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+          {photos.map((photo) => {
+            const isDeletingThisPhoto = deletingPhotoId === photo.id;
+
+            return (
+              <div
+                key={photo.id}
+                className="relative group aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
+              >
+                <img
+                  src={getOptimizedImageUrl(photo.image_url, 240)}
+                  alt={album.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
+                {isEditing && (
+                  <button
+                    type="button"
+                    disabled={isDeletingThisPhoto}
+                    onClick={() => handleDeletePhoto(photo)}
+                    title="Hapus foto ini"
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-red-600/90 hover:bg-red-700 active:scale-90 text-white text-xs font-bold flex items-center justify-center shadow-sm transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {isDeletingThisPhoto ? "…" : "✕"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default function AdminGaleriPage() {
+  const supabase = useMemo(() => createClient(), []);
+
+  const [albums, setAlbums] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // State Form Buat Album Baru
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [albumTitle, setAlbumTitle] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [initialFiles, setInitialFiles] = useState([]);
+  const [createProgress, setCreateProgress] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState({ type: "", message: "" });
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchAlbums = async () => {
+      const { data, error } = await supabase
+        .from("albums")
+        .select("id, title, event_date, created_at, album_photos(id, image_url, image_public_id, created_at)")
+        .order("event_date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (!isMounted) return;
+      if (error) {
+        console.error("Gagal memuat album:", error);
+      } else {
+        setAlbums(data || []);
+      }
+      setLoading(false);
+    };
+
+    fetchAlbums();
+    return () => {
+      isMounted = false;
+    };
+  }, [supabase]);
+
+  // Helper upload ke Cloudinary & simpan ke Supabase, mengembalikan array foto yang baru disimpan
+  const uploadPhotosToAlbum = useCallback(
+    async (albumId, filesArray, onProgress) => {
+      const allowed = ["image/jpeg", "image/png", "image/webp"];
+      const validFiles = filesArray.filter(
+        (f) => allowed.includes(f.type) && f.size <= 10 * 1024 * 1024
+      );
+
+      if (validFiles.length === 0) {
+        throw new Error(
+          "Tidak ada file valid. Gunakan format JPG, PNG, atau WEBP (maks. 10MB per foto)."
+        );
+      }
+
+      const insertedRows = [];
+
+      for (let i = 0; i < validFiles.length; i++) {
+        if (onProgress) {
+          onProgress(`Mengunggah foto ${i + 1} dari ${validFiles.length}...`);
+        }
+        const formData = new FormData();
+        formData.append("file", validFiles[i]);
+        formData.append("folder", "panti-mambaul-quran/gallery");
+
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || `Gagal mengunggah foto ke-${i + 1}.`);
+        }
+
+        insertedRows.push({
+          album_id: albumId,
+          image_url: data.url,
+          image_public_id: data.public_id,
+        });
+      }
+
+      const { data: savedPhotos, error: dbError } = await supabase
+        .from("album_photos")
+        .insert(insertedRows)
+        .select("id, image_url, image_public_id, created_at");
+
+      if (dbError) throw dbError;
+      return savedPhotos || [];
+    },
+    [supabase]
+  );
+
+  // Buat Album Baru
+  const handleCreateAlbum = async (e) => {
+    e.preventDefault();
+    setFeedback({ type: "", message: "" });
+
+    const cleanTitle = sanitizeText(albumTitle);
+    if (!cleanTitle) {
+      setFeedback({ type: "error", message: "Judul album wajib diisi." });
+      return;
+    }
+
+    const finalDate = eventDate || getTodayDateString();
+    setSubmitting(true);
+
+    try {
+      const { data: newAlbum, error: albumError } = await supabase
+        .from("albums")
+        .insert([{ title: cleanTitle, event_date: finalDate }])
+        .select("id, title, event_date, created_at")
+        .single();
+
+      if (albumError) throw albumError;
+
+      let uploadedPhotos = [];
+      if (initialFiles.length > 0) {
+        uploadedPhotos = await uploadPhotosToAlbum(
+          newAlbum.id,
+          initialFiles,
+          setCreateProgress
+        );
+      }
+
+      // Langsung tambahkan ke daftar di layar tanpa refetch seluruh tabel
+      setAlbums((prev) => [
+        { ...newAlbum, album_photos: uploadedPhotos },
+        ...prev,
+      ]);
+
+      setAlbumTitle("");
+      setEventDate(getTodayDateString());
+      setInitialFiles([]);
+      setShowCreateForm(false);
+      setCreateProgress("");
+
+      setFeedback({
+        type: "success",
+        message:
+          uploadedPhotos.length > 0
+            ? `Album "${cleanTitle}" beserta ${uploadedPhotos.length} foto berhasil dibuat.`
+            : `Album "${cleanTitle}" berhasil dibuat.`,
+      });
+    } catch (err) {
+      console.error("Create album error:", err);
+      setFeedback({
+        type: "error",
+        message: err.message || "Gagal membuat album baru.",
+      });
+    } finally {
+      setSubmitting(false);
+      setCreateProgress("");
+    }
   };
+
+  const handleAlbumUpdated = useCallback((albumId, updatedFields) => {
+    setAlbums((prev) =>
+      prev.map((a) => (a.id === albumId ? { ...a, ...updatedFields } : a))
+    );
+  }, []);
+
+  const handleAlbumDeleted = useCallback((albumId) => {
+    setAlbums((prev) => prev.filter((a) => a.id !== albumId));
+  }, []);
 
   return (
     <div className="space-y-5">
@@ -368,7 +550,7 @@ export default function AdminGaleriPage() {
               setEventDate(getTodayDateString());
               setShowCreateForm(true);
             }}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-blue-950 hover:bg-purple-900 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-blue-950 hover:bg-purple-900 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer"
           >
             + Buat Album Baru
           </button>
@@ -453,9 +635,9 @@ export default function AdminGaleriPage() {
             )}
           </div>
 
-          {uploadProgress && (
+          {createProgress && (
             <p className="text-xs font-semibold text-blue-900 bg-blue-50 px-3 py-2 rounded-lg">
-              {uploadProgress}
+              {createProgress}
             </p>
           )}
 
@@ -471,7 +653,7 @@ export default function AdminGaleriPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-950 hover:bg-purple-900 text-white text-xs sm:text-sm font-bold transition disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-950 hover:bg-purple-900 active:scale-95 text-white text-xs sm:text-sm font-bold transition disabled:opacity-60 cursor-pointer"
             >
               {submitting ? "Menyimpan..." : "Simpan Album"}
             </button>
@@ -482,8 +664,23 @@ export default function AdminGaleriPage() {
       {/* DAFTAR ALBUM GALERI */}
       <div className="space-y-4">
         {loading ? (
-          <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-xs sm:text-sm text-slate-400">
-            Memuat daftar album...
+          <div className="space-y-4 animate-pulse">
+            {[1, 2].map((n) => (
+              <div
+                key={n}
+                className="bg-white rounded-2xl p-5 border border-slate-200 space-y-4"
+              >
+                <div className="h-5 w-48 bg-slate-200 rounded"></div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                  {[1, 2, 3, 4, 5, 6].map((k) => (
+                    <div
+                      key={k}
+                      className="aspect-square bg-slate-200 rounded-xl"
+                    ></div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         ) : albums.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 border border-dashed border-slate-300 text-center">
@@ -493,158 +690,17 @@ export default function AdminGaleriPage() {
             </p>
           </div>
         ) : (
-          albums.map((album) => {
-            const photos = album.album_photos || [];
-            const isUploadingThis = uploadingAlbumId === album.id;
-            const isEditingThis = editingAlbumId === album.id;
-            const isDeletingThisAlbum = deletingAlbumId === album.id;
-
-            return (
-              <div
-                key={album.id}
-                className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4"
-              >
-                {/* Header Kartu Album: Ringkas, cuma info album + tombol Edit */}
-                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800">
-                        {photos.length} Foto
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {formatTanggal(album.event_date)}
-                      </span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-blue-950 mt-1">
-                      {album.title}
-                    </h3>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={isDeletingThisAlbum}
-                    onClick={() => toggleEditAlbum(album)}
-                    className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-purple-100 text-slate-700 hover:text-purple-900 text-xs font-bold transition cursor-pointer"
-                  >
-                    {isEditingThis ? "Selesai" : "Edit"}
-                  </button>
-                </div>
-
-                {/* Panel Aksi & Edit Album: Muncul hanya saat tombol Edit ditekan */}
-                {isEditingThis && (
-                  <div className="bg-slate-50 rounded-xl p-3.5 sm:p-4 border border-slate-200 space-y-4">
-                    <form
-                      onSubmit={(e) => handleSaveEditAlbum(e, album.id)}
-                      className="space-y-3"
-                    >
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-bold text-blue-950 mb-1">
-                            Judul Album
-                          </label>
-                          <input
-                            type="text"
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-blue-950 mb-1">
-                            Tanggal Kegiatan
-                          </label>
-                          <input
-                            type="date"
-                            value={editDate}
-                            onChange={(e) => setEditDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          disabled={savingEdit}
-                          className="w-full sm:w-auto px-4 py-2 rounded-lg bg-blue-950 hover:bg-purple-900 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
-                        >
-                          {savingEdit ? "Menyimpan..." : "Simpan Info Album"}
-                        </button>
-                      </div>
-                    </form>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
-                      <label className="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-blue-950 hover:bg-purple-900 text-white text-xs font-bold transition cursor-pointer">
-                        {isUploadingThis ? "Mengunggah..." : "+ Tambah Foto"}
-                        <input
-                          type="file"
-                          multiple
-                          disabled={isUploadingThis || isDeletingThisAlbum}
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => handleAddMorePhotos(album.id, e)}
-                          className="sr-only"
-                        />
-                      </label>
-
-                      <button
-                        type="button"
-                        disabled={isDeletingThisAlbum}
-                        onClick={() => handleDeleteAlbum(album)}
-                        className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold transition disabled:opacity-60 cursor-pointer"
-                      >
-                        {isDeletingThisAlbum ? "Menghapus..." : "Hapus Album"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {isUploadingThis && uploadProgress && (
-                  <p className="text-xs font-semibold text-purple-800 bg-purple-50 px-3 py-2 rounded-lg">
-                    {uploadProgress}
-                  </p>
-                )}
-
-                {/* Grid Foto dalam Album */}
-                {photos.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">
-                    Belum ada foto di dalam album ini. Tekan{" "}
-                    <strong>Edit</strong> lalu <strong>+ Tambah Foto</strong>{" "}
-                    untuk mengunggah.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                    {photos.map((photo) => {
-                      const isDeletingThisPhoto = deletingPhotoId === photo.id;
-
-                      return (
-                        <div
-                          key={photo.id}
-                          className="relative group aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
-                        >
-                          <img
-                            src={photo.image_url}
-                            alt={album.title}
-                            className="w-full h-full object-cover"
-                          />
-                          {isEditingThis && (
-                            <button
-                              type="button"
-                              disabled={isDeletingThisPhoto}
-                              onClick={() => handleDeletePhoto(photo)}
-                              title="Hapus foto ini"
-                              className="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center shadow-sm disabled:opacity-60 cursor-pointer"
-                            >
-                              {isDeletingThisPhoto ? "…" : "✕"}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })
+          albums.map((album) => (
+            <AlbumCard
+              key={album.id}
+              album={album}
+              supabase={supabase}
+              uploadPhotosToAlbum={uploadPhotosToAlbum}
+              onAlbumUpdated={handleAlbumUpdated}
+              onAlbumDeleted={handleAlbumDeleted}
+              onFeedback={setFeedback}
+            />
+          ))
         )}
       </div>
     </div>
