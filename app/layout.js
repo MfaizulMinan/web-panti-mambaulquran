@@ -28,11 +28,9 @@ export const metadata = {
   ],
   manifest: "/manifest.json",
   icons: {
-    icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
-    shortcut: "/icon-192.png",
-    apple: "/icon-192.png",
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
   },
   openGraph: {
     title: "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo",
@@ -60,7 +58,7 @@ export default function RootLayout({ children }) {
     name: "Yayasan Panti Asuhan Mamba'ul Qur'an",
     alternateName: "Panti Asuhan Mamba'ul Qur'an Sidoarjo",
     url: "https://www.pantiasuhan-mambaulquran.or.id",
-    logo: "https://www.pantiasuhan-mambaulquran.or.id/icon-192.png",
+    logo: "https://www.pantiasuhan-mambaulquran.or.id/logo.png",
     foundingDate: "2007",
     description:
       "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo merawat dan mendidik anak-anak yatim, piatu, dhuafa, dan terlantar sejak 2007.",
