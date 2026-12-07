@@ -28,9 +28,11 @@ export const metadata = {
   ],
   manifest: "/manifest.json",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/icon-192.png",
+    apple: "/icon-192.png",
   },
   openGraph: {
     title: "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo",
@@ -40,10 +42,10 @@ export const metadata = {
     siteName: "Yayasan Panti Asuhan Mamba'ul Qur'an",
     images: [
       {
-        url: "/logo.png",
-        width: 800,
-        height: 600,
-        alt: "Logo Yayasan Panti Asuhan Mamba'ul Qur'an",
+        url: "/banner.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo",
       },
     ],
     locale: "id_ID",
@@ -58,14 +60,16 @@ export default function RootLayout({ children }) {
     name: "Yayasan Panti Asuhan Mamba'ul Qur'an",
     alternateName: "Panti Asuhan Mamba'ul Qur'an Sidoarjo",
     url: "https://www.pantiasuhan-mambaulquran.or.id",
-    logo: "https://www.pantiasuhan-mambaulquran.or.id/logo.png",
+    logo: "https://www.pantiasuhan-mambaulquran.or.id/icon-192.png",
     foundingDate: "2007",
     description:
       "Yayasan Panti Asuhan Mamba'ul Qur'an Sidoarjo merawat dan mendidik anak-anak yatim, piatu, dhuafa, dan terlantar sejak 2007.",
     address: {
       "@type": "PostalAddress",
+      streetAddress: "Taman Pinang Indah B7 No. 18",
       addressLocality: "Sidoarjo",
       addressRegion: "Jawa Timur",
+      postalCode: "61213",
       addressCountry: "ID",
     },
   };
