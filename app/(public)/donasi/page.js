@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { compressImageForUpload } from "@/lib/imageCompressor";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 export default function Donasi() {
   const [donorName, setDonorName] = useState("");
@@ -37,15 +37,7 @@ export default function Donasi() {
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      setFeedback({
-        type: "error",
-        message: "Ukuran file bukti transfer maksimal 5MB.",
-      });
-      if (inputEl) inputEl.value = "";
-      return;
-    }
-
+    // Tidak ada penolakan ukuran besar di sini; file akan dikompres otomatis saat submit
     setFeedback({ type: "", message: "" });
     setProofFile(file);
     setFileName(file.name);
@@ -104,17 +96,33 @@ export default function Donasi() {
     setIsSubmitting(true);
 
     try {
+      // Otomatis kompres bukti transfer ukuran besar (misal foto struk ATM dari kamera HP)
+      // Tetap menjaga ketajaman teks nominal & rekening untuk verifikasi OCR
+      const compressedProof = await compressImageForUpload(proofFile, {
+        maxWidth: 1600,
+        maxSizeMB: 2.0,
+        initialQuality: 0.86,
+      });
+
       const formData = new FormData();
       formData.append("donor_name", donorName.trim() || "Hamba Allah");
       formData.append("amount", String(numericAmount));
-      formData.append("proof", proofFile);
+      formData.append("proof", compressedProof);
 
       const response = await fetch("/api/donasi", {
         method: "POST",
         body: formData,
       });
 
-      const result = await response.json();
+      const rawText = await response.text();
+      let result = {};
+      try {
+        result = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          `Server mengembalikan respons tidak valid (Status ${response.status}). Silakan coba lagi.`
+        );
+      }
 
       if (!response.ok) {
         setFeedback({
@@ -131,7 +139,7 @@ export default function Donasi() {
         type: "success",
         message:
           result.message ||
-          "Jazakumullah khairan! Konfirmasi donasi Anda telah diverifikasi dan tercatat di sistem kami.",
+          "Alhamdulillah, jazakumullahu khairan katsiran. Bukti transfer telah terverifikasi dan donasi Anda berhasil dicatat. Semoga Allah membalas kebaikan Anda dengan keberkahan yang berlipat.",
       });
 
       setDonorName("");
@@ -146,7 +154,9 @@ export default function Donasi() {
       console.error("Error kirim konfirmasi donasi:", err);
       setFeedback({
         type: "error",
-        message: "Terjadi gangguan jaringan. Silakan periksa koneksi Anda dan coba lagi.",
+        message:
+          err.message ||
+          "Terjadi gangguan jaringan. Silakan periksa koneksi Anda dan coba lagi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -218,7 +228,7 @@ export default function Donasi() {
                 >
                   <path
                     fillRule="evenodd"
-                    d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 01-.988-1.129c1.454-1.272 3.776-1.272 5.23 0 1.513 1.324 1.513 3.518 0 4.842a3.75 3.75 0 01-.837.552c-.676.328-1.028.774-1.028 1.152v.75a.75.75 0 01-1.5 0v-.75c0-1.279 1.06-2.107 1.875-2.502.182-.088.351-.199.503-.331.83-.727.83-1.857 0-2.584zM12 18a.75.75 0 100-1.5.75.75 0 000 1.5z"
+                    d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 01-.988-1.129c1.454-1.272 3.776-1.272 5.23 0 1.513 1.324 1.513 3.518 0 4.842a3.75.75 0 01-.837.552c-.676.328-1.028.774-1.028 1.152v.75a.75.75 0 01-1.5 0v-.75c0-1.279 1.06-2.107 1.875-2.502.182-.088.351-.199.503-.331.83-.727.83-1.857 0-2.584zM12 18a.75.75 0 100-1.5.75.75 0 000 1.5z"
                     clipRule="evenodd"
                   />
                 </svg>

@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { createClient } from "@/lib/supabaseClient";
+import { getOptimizedImageUrl } from "@/lib/cloudinaryUrl";
+import { compressImageForUpload } from "@/lib/imageCompressor";
 
 const DEFAULT_CATEGORIES = [
   "Kegiatan",
@@ -28,7 +30,7 @@ function getTodayDateString() {
 }
 
 export default function AdminArtikelPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,15 +129,7 @@ export default function AdminArtikelPage() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setFeedback({
-        type: "error",
-        message: "Ukuran foto maksimal 5MB.",
-      });
-      e.target.value = "";
-      return;
-    }
-
+    // Tidak ada penolakan ukuran besar di sini; file akan dikompres otomatis saat submit
     setFeedback({ type: "", message: "" });
     setImageFile(file);
     setPreviewUrl(URL.createObjectURL(file));
@@ -184,15 +178,27 @@ export default function AdminArtikelPage() {
       let imagePublicId = oldImagePublicId;
 
       if (imageFile) {
+        // Otomatis kompres gambar besar dari kamera HP sebelum dikirim ke /api/upload
+        const compressedFile = await compressImageForUpload(imageFile);
+
         const formData = new FormData();
-        formData.append("file", imageFile);
+        formData.append("file", compressedFile);
         formData.append("folder", "panti-mambaul-quran/articles");
 
         const uploadRes = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
-        const uploadData = await uploadRes.json();
+
+        const rawText = await uploadRes.text();
+        let uploadData = {};
+        try {
+          uploadData = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            `Server mengembalikan respons tidak valid saat unggah sampul (Status ${uploadRes.status}).`
+          );
+        }
 
         if (!uploadRes.ok) {
           throw new Error(uploadData.error || "Gagal mengunggah foto sampul.");
@@ -503,8 +509,9 @@ export default function AdminArtikelPage() {
             >
               <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                 <img
-                  src={art.image_url}
+                  src={getOptimizedImageUrl(art.image_url, 200)}
                   alt={art.title}
+                  loading="lazy"
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover bg-slate-100 border border-slate-200 flex-shrink-0"
                 />
                 <div className="min-w-0">

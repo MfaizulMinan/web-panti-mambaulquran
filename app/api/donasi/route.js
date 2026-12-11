@@ -4,7 +4,7 @@ import cloudinary from '@/lib/cloudinary';
 import { createAdminSupabase } from '@/lib/supabaseServer';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_SIZE_BYTES = 4.5 * 1024 * 1024; // Selaras dengan batas maksimal payload Vercel (4.5MB)
 
 // Kata kunci indikator struk transfer / mutasi bank & e-wallet Indonesia
 const TRANSFER_KEYWORDS = [
@@ -145,29 +145,35 @@ export async function POST(request) {
     const amountRaw = formData.get('amount');
     const file = formData.get('proof');
 
-    // 1. Validasi Input Dasar
+    // 1. Validasi Input Dasar (Redaksi konsisten dengan frontend)
     const donorName = donorNameRaw && donorNameRaw.trim() !== '' ? donorNameRaw.trim() : 'Hamba Allah';
     const amount = Number(String(amountRaw || '').replace(/[^0-9]/g, ''));
 
     if (!amount || amount < 1000) {
-      return NextResponse.json({ error: 'Nominal donasi minimal Rp 1.000.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Masukkan nominal transfer yang valid (minimal Rp 1.000).' },
+        { status: 400 }
+      );
     }
 
     if (!file || typeof file === 'string') {
-      return NextResponse.json({ error: 'Foto bukti transfer wajib diunggah.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Silakan unggah foto/screenshot bukti transfer terlebih dahulu.' },
+        { status: 400 }
+      );
     }
 
     // 2. Validasi File (NFR-07)
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { error: 'Format file tidak valid. Harap unggah gambar JPG, PNG, atau WebP.' },
+        { error: 'Format gambar tidak didukung. Gunakan file JPG, PNG, atau WEBP.' },
         { status: 400 }
       );
     }
 
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
-        { error: 'Ukuran gambar maksimal 5MB.' },
+        { error: 'Ukuran file bukti transfer melebihi batas maksimal server (4.5MB).' },
         { status: 400 }
       );
     }
@@ -226,7 +232,7 @@ export async function POST(request) {
       clearTimeout(timeoutId);
       console.error('OCR timeout/error:', ocrErr);
       return NextResponse.json(
-        { error: 'Gagal memverifikasi bukti transfer tepat waktu. Pastikan gambar jelas dan coba lagi.' },
+        { error: 'Gambar gagal diverifikasi karena melebihi batas waktu atau format tidak sesuai. Pastikan Anda mengunggah bukti transfer yang sah dan coba lagi.' },
         { status: 408 }
       );
     }
@@ -340,7 +346,7 @@ export async function POST(request) {
     }
 
     return NextResponse.json({
-      message: 'Terima kasih! Bukti transfer terverifikasi dan donasi berhasil dicatat.',
+      message: 'Alhamdulillah, jazakumullahu khairan katsiran. Bukti transfer telah terverifikasi dan donasi Anda berhasil dicatat. Semoga Allah membalas kebaikan Anda dengan keberkahan yang berlipat.',
     });
   } catch (error) {
     console.error('Donation API error:', error);

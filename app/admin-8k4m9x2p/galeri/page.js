@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, memo } from "react";
 import { createClient } from "@/lib/supabaseClient";
 import { getOptimizedImageUrl } from "@/lib/cloudinaryUrl";
+import { compressImageForUpload } from "@/lib/imageCompressor";
 
 function sanitizeText(str) {
   if (!str) return "";
@@ -184,7 +185,6 @@ const AlbumCard = memo(function AlbumCard({
     setIsDeletingAlbum(true);
 
     try {
-      // Hapus semua file Cloudinary secara paralel (jauh lebih cepat daripada satu-satu)
       const deleteRequests = photos
         .filter((photo) => photo.image_public_id)
         .map((photo) =>
@@ -370,11 +370,11 @@ export default function AdminGaleriPage() {
   const [albums, setAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // State Form Buat Album Baru
+  // State Form Buat Album Baru (menyimpan objek { id, file, previewUrl } agar bisa dihapus satuan)
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [albumTitle, setAlbumTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
-  const [initialFiles, setInitialFiles] = useState([]);
+  const [selectedItems, setSelectedItems] = useState([]);
   const [createProgress, setCreateProgress] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -404,17 +404,60 @@ export default function AdminGaleriPage() {
     };
   }, [supabase]);
 
-  // Helper upload ke Cloudinary & simpan ke Supabase, mengembalikan array foto yang baru disimpan
+  // Bersihkan semua ObjectURL saat form ditutup atau dibatalkan
+  const clearSelectedItems = useCallback(() => {
+    setSelectedItems((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      return [];
+    });
+  }, []);
+
+  // Tambah foto ke antrean pratinjau (bisa pilih berkali-kali sebelum simpan)
+  const handleSelectInitialFiles = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    const validFiles = files.filter((f) => allowed.includes(f.type));
+
+    if (validFiles.length === 0) {
+      setFeedback({
+        type: "error",
+        message: "Format foto tidak valid. Gunakan JPG, PNG, atau WEBP.",
+      });
+      e.target.value = "";
+      return;
+    }
+
+    setFeedback({ type: "", message: "" });
+    const mapped = validFiles.map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+
+    setSelectedItems((prev) => [...prev, ...mapped]);
+    e.target.value = "";
+  };
+
+  // Hapus 1 foto tertentu dari antrean pratinjau
+  const handleRemoveInitialItem = (id) => {
+    setSelectedItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  // Helper upload ke Cloudinary & simpan ke Supabase dengan auto-kompresi ukuran
   const uploadPhotosToAlbum = useCallback(
     async (albumId, filesArray, onProgress) => {
       const allowed = ["image/jpeg", "image/png", "image/webp"];
-      const validFiles = filesArray.filter(
-        (f) => allowed.includes(f.type) && f.size <= 10 * 1024 * 1024
-      );
+      const validFiles = filesArray.filter((f) => allowed.includes(f.type));
 
       if (validFiles.length === 0) {
         throw new Error(
-          "Tidak ada file valid. Gunakan format JPG, PNG, atau WEBP (maks. 10MB per foto)."
+          "Tidak ada file valid. Gunakan format JPG, PNG, atau WEBP."
         );
       }
 
@@ -422,17 +465,29 @@ export default function AdminGaleriPage() {
 
       for (let i = 0; i < validFiles.length; i++) {
         if (onProgress) {
-          onProgress(`Mengunggah foto ${i + 1} dari ${validFiles.length}...`);
+          onProgress(`Mengoptimalkan & mengunggah foto ${i + 1} dari ${validFiles.length}...`);
         }
+
+        const compressedFile = await compressImageForUpload(validFiles[i]);
+
         const formData = new FormData();
-        formData.append("file", validFiles[i]);
+        formData.append("file", compressedFile);
         formData.append("folder", "panti-mambaul-quran/gallery");
 
         const res = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
-        const data = await res.json();
+
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            `Server mengembalikan respons tidak valid pada foto ke-${i + 1} (Status ${res.status}).`
+          );
+        }
 
         if (!res.ok) {
           throw new Error(data.error || `Gagal mengunggah foto ke-${i + 1}.`);
@@ -480,15 +535,14 @@ export default function AdminGaleriPage() {
       if (albumError) throw albumError;
 
       let uploadedPhotos = [];
-      if (initialFiles.length > 0) {
+      if (selectedItems.length > 0) {
         uploadedPhotos = await uploadPhotosToAlbum(
           newAlbum.id,
-          initialFiles,
+          selectedItems.map((item) => item.file),
           setCreateProgress
         );
       }
 
-      // Langsung tambahkan ke daftar di layar tanpa refetch seluruh tabel
       setAlbums((prev) => [
         { ...newAlbum, album_photos: uploadedPhotos },
         ...prev,
@@ -496,7 +550,7 @@ export default function AdminGaleriPage() {
 
       setAlbumTitle("");
       setEventDate(getTodayDateString());
-      setInitialFiles([]);
+      clearSelectedItems();
       setShowCreateForm(false);
       setCreateProgress("");
 
@@ -517,6 +571,11 @@ export default function AdminGaleriPage() {
       setSubmitting(false);
       setCreateProgress("");
     }
+  };
+
+  const handleCloseCreateForm = () => {
+    clearSelectedItems();
+    setShowCreateForm(false);
   };
 
   const handleAlbumUpdated = useCallback((albumId, updatedFields) => {
@@ -582,7 +641,7 @@ export default function AdminGaleriPage() {
             </h2>
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={handleCloseCreateForm}
               className="text-xs font-semibold text-slate-500 hover:text-red-600 transition cursor-pointer"
             >
               Batal ✕
@@ -621,17 +680,53 @@ export default function AdminGaleriPage() {
             <label className="block text-xs font-bold text-blue-950 mb-1.5">
               Pilih Foto-Foto Kegiatan (Bisa pilih banyak sekaligus)
             </label>
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setInitialFiles(Array.from(e.target.files || []))}
-              className="w-full text-xs sm:text-sm text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-100 file:text-purple-800 hover:file:bg-purple-200 cursor-pointer"
-            />
-            {initialFiles.length > 0 && (
-              <p className="text-xs text-purple-800 font-semibold mt-2">
-                {initialFiles.length} file foto siap diunggah.
-              </p>
+            <div className="flex items-center gap-3 flex-wrap">
+              <label className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 active:scale-95 text-purple-900 text-xs font-bold transition cursor-pointer select-none">
+                <span>
+                  {selectedItems.length > 0 ? "+ Tambah Foto Lagi" : "Pilih Foto"}
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  disabled={submitting}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleSelectInitialFiles}
+                  className="sr-only"
+                />
+              </label>
+
+              {selectedItems.length > 0 && (
+                <span className="text-xs text-purple-800 font-semibold">
+                  {selectedItems.length} file foto siap diunggah.
+                </span>
+              )}
+            </div>
+
+            {/* Grid Thumbnail Pratinjau dengan Tombol Hapus Satuan */}
+            {selectedItems.length > 0 && (
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 mt-3">
+                {selectedItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="relative aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
+                  >
+                    <img
+                      src={item.previewUrl}
+                      alt={item.file.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleRemoveInitialItem(item.id)}
+                      title="Hapus foto ini dari daftar"
+                      className="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-red-600/90 hover:bg-red-700 active:scale-90 text-white text-xs font-bold flex items-center justify-center shadow-sm transition disabled:opacity-60 cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
@@ -644,7 +739,7 @@ export default function AdminGaleriPage() {
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={handleCloseCreateForm}
               disabled={submitting}
               className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-bold transition cursor-pointer"
             >
