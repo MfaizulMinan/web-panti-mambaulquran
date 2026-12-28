@@ -140,7 +140,14 @@ export async function DELETE(request) {
       );
     }
 
-    await cloudinary.uploader.destroy(publicId, { invalidate: true });
+    const isPrivateDonation = String(publicId).startsWith(
+    "panti-mambaul-quran/donations/"
+    );
+
+    await cloudinary.uploader.destroy(publicId, {
+      invalidate: true,
+      ...(isPrivateDonation ? { type: "private" } : {}),
+    });
     return NextResponse.json({ message: 'Gambar berhasil dihapus dari penyimpanan.' });
   } catch (error) {
     console.error('Delete image error:', error);

@@ -11,6 +11,29 @@ export default function AdminDonasiPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDonation, setSelectedDonation] = useState(null);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const [proofLoading, setProofLoading] = useState(false);
+  const [signedProofUrl, setSignedProofUrl] = useState("");
+
+  const openProof = async (don) => {
+    setSelectedDonation(don);
+    setSignedProofUrl("");
+    setProofLoading(true);
+    try {
+      const res = await fetch(`/api/donasi/proof?id=${don.id}`);
+      const data = await res.json();
+      if (res.ok && data.url) setSignedProofUrl(data.url);
+    } catch (err) {
+      console.error("Gagal memuat bukti:", err);
+    } finally {
+      setProofLoading(false);
+    }
+  };
+
+  const closeProof = () => {
+    setSelectedDonation(null);
+    setSignedProofUrl("");
+    setProofLoading(false);
+  };
 
   const fetchDonations = async () => {
     setLoading(true);
@@ -60,7 +83,7 @@ export default function AdminDonasiPage() {
       if (error) throw error;
 
       if (selectedDonation?.id === donation.id) {
-        setSelectedDonation(null);
+        closeProof();
       }
 
       setFeedback({
@@ -173,17 +196,7 @@ export default function AdminDonasiPage() {
               className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDonation(don)}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0 cursor-pointer relative group"
-                >
-                  <img
-                    src={don.proof_url}
-                    alt={`Bukti ${don.donor_name}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
+                
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -206,7 +219,7 @@ export default function AdminDonasiPage() {
               <div className="flex items-center gap-2 sm:flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setSelectedDonation(don)}
+                  onClick={() => openProof(don)}
                   className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-blue-950 hover:bg-purple-900 text-white text-xs font-bold transition cursor-pointer"
                 >
                   Lihat Bukti
@@ -228,7 +241,7 @@ export default function AdminDonasiPage() {
       {selectedDonation && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setSelectedDonation(null)}
+          onClick={closeProof}
         >
           <div
             className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 shadow-xl"
@@ -247,25 +260,41 @@ export default function AdminDonasiPage() {
             </div>
 
             <div className="rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-              <img
-                src={selectedDonation.proof_url}
-                alt="Bukti Transfer Lengkap"
-                className="w-full max-h-[60vh] object-contain mx-auto"
-              />
+              {proofLoading ? (
+                <div className="py-16 text-center text-xs text-slate-500">
+                  Memuat bukti...
+                </div>
+              ) : signedProofUrl ? (
+                <img
+                  src={signedProofUrl}
+                  alt="Bukti Transfer Lengkap"
+                  className="w-full max-h-[60vh] object-contain mx-auto"
+                />
+              ) : (
+                <div className="py-16 text-center text-xs text-slate-500">
+                  Bukti tidak dapat dimuat.
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <a
-                href={selectedDonation.proof_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-blue-950 text-xs font-bold transition"
-              >
-                Buka Ukuran Asli ↗
-              </a>
+              {signedProofUrl ? (
+                <a
+                  href={signedProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-blue-950 text-xs font-bold transition"
+                >
+                  Buka Ukuran Asli ↗
+                </a>
+              ) : (
+                <span className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold">
+                  Buka Ukuran Asli ↗
+                </span>
+              )}
               <button
                 type="button"
-                onClick={() => setSelectedDonation(null)}
+                onClick={closeProof}
                 className="px-4 py-2 rounded-xl bg-blue-950 text-white text-xs font-bold cursor-pointer"
               >
                 Tutup

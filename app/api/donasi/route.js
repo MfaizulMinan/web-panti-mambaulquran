@@ -311,6 +311,7 @@ export async function POST(request) {
         {
           folder: 'panti-mambaul-quran/donations',
           resource_type: 'image',
+          type: 'private',
         },
         (error, result) => {
           if (error) reject(error);

@@ -219,8 +219,8 @@ export default function AdminDashboardPage() {
                       {formatRupiah(don.amount)}
                     </span>
                     <a
-                      href={don.proof_url}
-                      target="_blank"
+                      href="/admin-8k4m9x2p/donasi"
+                      
                       rel="noopener noreferrer"
                       className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-100 text-blue-950 hover:text-purple-800 text-[11px] font-semibold transition"
                     >
