@@ -3,28 +3,59 @@ import cloudinary from '@/lib/cloudinary';
 import { createServerSupabase } from '@/lib/supabaseServer';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // Dinaikkan ke 10MB karena akan dikompres otomatis oleh Cloudinary
+const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+
+// Folder unggah yang diizinkan — klien tidak boleh menentukan path bebas
+const ALLOWED_FOLDERS = [
+  'panti-mambaul-quran/articles',
+  'panti-mambaul-quran/gallery',
+];
+
+// Prefix public_id yang boleh dihapus lewat endpoint ini
+const ALLOWED_PUBLIC_ID_PREFIXES = [
+  'panti-mambaul-quran/articles/',
+  'panti-mambaul-quran/gallery/',
+  'panti-mambaul-quran/donations/',
+];
+
+async function requireAdmin() {
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: 'Unauthorized: Silakan login terlebih dahulu.', status: 401 };
+  }
+  if (user.app_metadata?.role !== 'admin') {
+    return { error: 'Forbidden: Aksi ini hanya untuk pengurus.', status: 403 };
+  }
+  return { user };
+}
 
 // POST: Upload gambar (Khusus Admin) dengan Auto-Compress & Auto-WebP
 export async function POST(request) {
   try {
-    // 1. Cek sesi login admin
-    const supabase = await createServerSupabase();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized: Silakan login terlebih dahulu.' }, { status: 401 });
+    const auth = await requireAdmin();
+    if (auth.error) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     const formData = await request.formData();
     const file = formData.get('file');
-    const folder = formData.get('folder') || 'panti-mambaul-quran';
+    const folder = String(formData.get('folder') || '');
+
+    if (!ALLOWED_FOLDERS.includes(folder)) {
+      return NextResponse.json(
+        { error: 'Folder unggah tidak diizinkan.' },
+        { status: 400 }
+      );
+    }
 
     if (!file || typeof file === 'string') {
       return NextResponse.json({ error: 'File gambar tidak ditemukan.' }, { status: 400 });
     }
 
-    // 2. Validasi tipe file & ukuran
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
         { error: 'Format file tidak didukung. Hanya menerima JPG, PNG, atau WEBP.' },
@@ -39,19 +70,18 @@ export async function POST(request) {
       );
     }
 
-    // 3. Konversi file ke Buffer dan upload ke Cloudinary (Auto-WebP + Auto-Compress)
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
     const uploadResult = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: folder,
+          folder,
           resource_type: 'image',
-          format: 'webp', // Otomatis konversi ke WebP saat disimpan
+          format: 'webp',
           transformation: [
-            { width: 1280, crop: 'limit' }, // Perkecil jika lebar > 1280px, biarkan jika sudah kecil
-            { quality: 'auto:good' },       // Kompresi otomatis cerdas tanpa merusak visual
+            { width: 1280, crop: 'limit' },
+            { quality: 'auto:good' },
           ],
         },
         (error, result) => {
@@ -72,14 +102,12 @@ export async function POST(request) {
   }
 }
 
-// DELETE: Hapus gambar dari Cloudinary saat artikel/foto dihapus (Khusus Admin)
+// DELETE: Hapus gambar dari Cloudinary (Khusus Admin)
 export async function DELETE(request) {
   try {
-    const supabase = await createServerSupabase();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await requireAdmin();
+    if (auth.error) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     const body = await request.json();
@@ -100,6 +128,16 @@ export async function DELETE(request) {
 
     if (!publicId) {
       return NextResponse.json({ error: 'public_id wajib diisi.' }, { status: 400 });
+    }
+
+    const allowed = ALLOWED_PUBLIC_ID_PREFIXES.some((prefix) =>
+      String(publicId).startsWith(prefix)
+    );
+    if (!allowed) {
+      return NextResponse.json(
+        { error: 'public_id tidak diizinkan untuk dihapus.' },
+        { status: 400 }
+      );
     }
 
     await cloudinary.uploader.destroy(publicId, { invalidate: true });
